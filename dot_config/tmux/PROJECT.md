@@ -95,4 +95,4 @@ Before deployment:
 5. Inspect the chezmoi diff.
 6. Compare the final configuration with the live setup.
 
-Do not deploy during project migration.
+Review the chezmoi source/target diff before deployment. Follow the explicit-approval requirement in the root `AGENTS.md`.

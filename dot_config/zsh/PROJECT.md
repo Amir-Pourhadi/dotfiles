@@ -65,4 +65,4 @@ dot_config/zsh/
 The configuration expects the listed tools to be installed separately. Optional integrations are guarded where practical so missing executables or plugin files do not prevent the rest of the shell from loading.
 
 ## Deployment
-Managed by chezmoi. Deployment is deferred until all dotfiles projects are complete.
+Managed by chezmoi. Review the source/target diff before deployment and follow the explicit-approval requirement in the root `AGENTS.md`.

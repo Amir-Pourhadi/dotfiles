@@ -34,6 +34,4 @@ Reload only after validation and explicit approval:
 sudo keyd reload
 ```
 
-## Deployment
-
-Do not run `chezmoi apply` during individual project work. Deployment is reserved for the final repository-wide deployment stage.
+Follow the deployment safety policy in the root `AGENTS.md`. Project validation does not authorize deployment.

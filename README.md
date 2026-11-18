@@ -37,6 +37,7 @@ The repository includes configurations for:
 dotfiles/
 ├── AGENTS.md
 ├── README.md
+├── SETUP.md
 ├── TODO.md
 ├── PROJECT.md
 ├── .chezmoiignore
@@ -58,12 +59,15 @@ The `conf` shell alias provides a convenient shortcut for chezmoi.
 ```bash
 conf status
 conf diff
-conf apply
-conf update
+conf add <file>
+conf edit <file>
 ```
+
+For initial setup and first deployment, see [`SETUP.md`](SETUP.md). Routine deployments require reviewing the diff and explicit approval.
 
 ## Documentation
 
 - `AGENTS.md` — Repository-wide AI instructions.
+- `SETUP.md` — Initial setup and first chezmoi deployment.
 - `TODO.md` — Project roadmap and pending work.
 - `PROJECT.md` — Shared project context and architecture.

@@ -125,5 +125,4 @@ Before deployment:
 5. Confirm the configured bar dimensions.
 6. Verify workspace icons, colors, modules, and tray behavior.
 
-Do not run `chezmoi apply` during project migration.
-Deployment happens after all projects are complete.
+Review the chezmoi source/target diff before deployment. Follow the explicit-approval requirement in the root `AGENTS.md`.

@@ -18,7 +18,7 @@
 - Run `zsh -n` against every configuration file.
 - Test fresh interactive startup.
 - Verify vi keymaps, completion, history, plugins, aliases, and environment variables.
-- Do not run `chezmoi apply` until final global deployment.
+- Follow the deployment safety policy in the root `AGENTS.md`; project validation does not authorize deployment.
 
 ## Workflow
 - Inspect actual shell behavior before changing configuration.

@@ -54,4 +54,4 @@ Before committing:
 6. Review shared and project-specific documentation.
 7. Ask for approval before committing.
 
-Do not run `chezmoi apply` during project migration. Deployment happens after all projects are complete.
+Follow the deployment safety policy in the root `AGENTS.md`. Project validation does not authorize deployment.

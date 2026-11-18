@@ -93,8 +93,14 @@ Prefer `2>&1 | tee >(wl-copy)` for diagnostic output when appropriate.
 Update documentation alongside meaningful configuration changes.
 
 Before each meaningful commit, review repository-wide documentation
-(`README.md`, `TODO.md`, and `PROJECT.md`) and relevant project
+(`README.md`, `SETUP.md`, `TODO.md`, and `PROJECT.md`) and relevant project
 documentation for updates required by the changes.
+
+## Deployment Safety
+
+- Treat initial deployment as a separate setup task documented in `SETUP.md`.
+- Never run `chezmoi apply` during routine work without the user's explicit approval.
+- Review the complete source/target diff before any approved deployment.
 
 ## Source of Truth
 

@@ -2,7 +2,7 @@
 
 Shared technical reference for the personal dotfiles repository.
 
-This document describes the user's actual machine, configuration environment, repository architecture, and established preferences. It is not a generic Linux setup guide or fresh-installation guide.
+This document describes the user's actual machine, configuration environment, repository architecture, and established preferences. It is not a general operating-system installation guide. Initial repository setup and first chezmoi deployment are documented in `SETUP.md`.
 
 ## 1. System Environment
 
@@ -62,26 +62,31 @@ The repository is the source of truth for configurations managed through chezmoi
 dotfiles/
 ├── .chezmoiignore
 ├── AGENTS.md
-├── README.md
-├── TODO.md
 ├── PROJECT.md
+├── README.md
+├── SETUP.md
+├── TODO.md
 │
 ├── dot_config/
-│   ├── sway/
-│   ├── fuzzel/
+│   ├── aria2/
 │   ├── dunst/
-│   ├── systemd/
-│   ├── nvim/
+│   ├── fuzzel/
 │   ├── ghostty/
+│   ├── gtk-3.0/
+│   ├── gtk-4.0/
+│   ├── keyd/
+│   ├── nvim/
+│   ├── sway/
+│   ├── systemd/
 │   ├── tmux/
 │   ├── waybar/
-│   ├── keyd/
-│   └── ...
+│   └── zsh/
 │
-└── ...
+└── private_dot_local/
+    └── bin/
 ```
 
-This is the intended architecture, not a claim that every directory already exists.
+The tree reflects the current repository layout.
 
 Wallpaper automation is managed through:
 
@@ -140,13 +145,9 @@ conf status
 conf diff
 conf add <file>
 conf edit <file>
-conf apply
-conf update
 ```
 
-Do not run `conf apply` blindly.
-
-Inspect source and target differences before applying configuration changes.
+Initial deployment is covered in `SETUP.md`. For routine maintenance, inspect source and target differences before deployment and follow the approval requirement in the root `AGENTS.md`.
 
 ## 4. Configuration Philosophy
 
@@ -246,6 +247,7 @@ Documentation is organized by scope.
 | --------------------------------- | ------------------------------------------- |
 | Root `AGENTS.md`                  | Repository-wide AI instructions             |
 | Root `README.md`                  | Human-facing repository overview            |
+| Root `SETUP.md`                   | Initial setup and first deployment          |
 | Root `TODO.md`                    | Project roadmap                             |
 | `PROJECT.md`                      | Shared technical context                    |
 | `dot_config/<project>/PROJECT.md` | Project-specific technical knowledge        |
