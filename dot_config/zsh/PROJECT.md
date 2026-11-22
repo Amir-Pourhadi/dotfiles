@@ -37,7 +37,7 @@ dot_config/zsh/
 
 | Module | Responsibility |
 |---|---|
-| `0_env.zsh` | SSH agent, editor, PATH, colors, pager |
+| `0_env.zsh` | SSH agent, Proxychains config path, editor, PATH, colors, pager |
 | `1_tools.zsh` | Shell options, vi mode, keybindings, completion, prompt, plugins |
 | `2_history.zsh` | History storage, deduplication, sharing, safety |
 | `3_aliases.zsh` | File navigation, dotfiles, shortcuts |

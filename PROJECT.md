@@ -76,12 +76,15 @@ dotfiles/
 │   ├── gtk-4.0/
 │   ├── keyd/
 │   ├── nvim/
+│   ├── proxychains/
 │   ├── sway/
 │   ├── systemd/
 │   ├── tmux/
 │   ├── waybar/
 │   └── zsh/
 │
+├── etc/
+│   └── systemd/system/          # Git-tracked; manually installed system unit
 └── private_dot_local/
     └── bin/
 ```
@@ -92,6 +95,8 @@ Wallpaper automation is managed through:
 
 - `dot_config/systemd/user/` — Wallpaper service and timer.
 - `private_dot_local/bin/` — Wallpaper update and related utility scripts.
+
+Proxychains-NG is configured in `dot_config/proxychains/`. Its system-level DNS daemon unit is tracked under `etc/systemd/system/` and installed manually; see `dot_config/proxychains/PROJECT.md`.
 
 Updates run only when the configured local proxy is reachable; otherwise, systemd skips the service execution.
 
@@ -132,7 +137,7 @@ The root `.chezmoiignore` excludes:
 
 - Markdown files recursively.
 
-Repository documentation remains available to Git and AI agents but is not deployed into the home directory by chezmoi.
+Repository documentation remains available to Git and AI agents but is not deployed into the home directory by chezmoi. The `etc/**` rule also excludes system-level files from chezmoi; those files remain tracked by Git and are installed manually into their system destinations.
 
 ### Workflow
 

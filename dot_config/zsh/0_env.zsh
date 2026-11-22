@@ -3,6 +3,9 @@
 # OpenSSH agent
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 
+# Network
+export PROXYCHAINS_CONF_FILE="$HOME/.config/proxychains/proxychains.conf"
+
 # Editor
 if [[ -n "$SSH_CONNECTION" ]]; then
   export EDITOR='vim'

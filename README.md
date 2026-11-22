@@ -29,6 +29,7 @@ The repository includes configurations for:
 - keyd
 - GTK
 - aria2
+- Proxychains-NG
 - Other desktop utilities
 
 ## Repository Structure
@@ -45,7 +46,9 @@ dotfiles/
 │   ├── sway/
 │   ├── fuzzel/
 │   ├── dunst/
+│   ├── proxychains/
 │   └── ...
+├── etc/                    # Git-tracked system files; installed manually
 ├── private_dot_local/
 └── ...
 ```

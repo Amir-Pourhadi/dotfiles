@@ -1,0 +1,30 @@
+[Unit]
+Description=Proxychains-NG Remote DNS Daemon
+Documentation=https://github.com/rofl0r/proxychains-ng
+After=local-fs.target
+
+[Service]
+Type=simple
+
+User=amir
+Group=amir
+
+ExecStart=/usr/bin/proxychains4-daemon -i 127.0.0.1 -p 1053 -r 224
+
+Restart=on-failure
+RestartSec=3s
+
+# Security
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET
+
+[Install]
+WantedBy=multi-user.target

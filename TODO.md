@@ -27,6 +27,7 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] keyd
 - [x] GTK (GTK3 and GTK4)
 - [x] aria2
+- [x] Proxychains-NG configuration
 
 ## 3. System Integration
 
@@ -35,6 +36,7 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Verify configuration compatibility.
 - [x] Test chezmoi deployment.
 - [x] Review backup and recovery procedures.
+- [x] Configure and verify the Proxychains DNS daemon systemd service.
 
 ## 4. Finalization
 
