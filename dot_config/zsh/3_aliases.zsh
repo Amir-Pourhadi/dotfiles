@@ -19,16 +19,3 @@ alias conf='chezmoi'
 alias v='nvim'
 alias cls='clear'
 alias up='sudo dnf upgrade -y --refresh'
-
-# ------------- Downloads -------------
-
-dl() {
-  aria2c --conf-path="$HOME/.config/aria2/aria2.conf" "$@"
-}
-
-dll() {
-  aria2c \
-    --conf-path="$HOME/.config/aria2/aria2.conf" \
-    --all-proxy='http://127.0.0.1:10808' \
-    "$@"
-}

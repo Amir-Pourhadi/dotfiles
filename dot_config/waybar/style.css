@@ -61,13 +61,8 @@ window#waybar {
   font-weight: 600;
 }
 
-#bluetooth,
-#network {
-  font-size: 20px;
-}
-
 #tray {
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 #clock {

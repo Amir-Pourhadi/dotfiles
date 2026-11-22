@@ -18,7 +18,6 @@ The configuration prioritizes:
 
 - `init.lua`: Main configuration entry point.
 - `lua/config/lazy.lua`: lazy.nvim bootstrap and plugin imports.
-- `lazy-lock.json`: Locked plugin revisions.
 
 ### Core
 
@@ -213,7 +212,6 @@ The broader desktop theme aims for consistency across Ghostty, tmux, Neovim, Zsh
 
 - Keep plugin specifications modular and grouped by responsibility.
 - Keep plugin imports explicit.
-- Update `lazy-lock.json` when plugin revisions change intentionally.
 - Preserve lazy-loading where appropriate.
 - Prefer native Neovim functionality over additional plugins.
 - Keep language tooling aligned with actual development needs.

@@ -40,7 +40,7 @@
     }
   },
   "sway/window": {
-    "max-length": 60,
+    "max-length": 100,
     "separate-outputs": false,
     "empty-text": ""
   },
@@ -49,7 +49,17 @@
     "tooltip-format": "{:%A, %B %d, %Y}"
   },
   "tray": {
-    "icon-size": 20,
-    "spacing": 8
+    "icon-size": 24,
+    "spacing": 8,
+    "icons": {
+      "KeePassXC": "keepassxc"
+    },
+    "orders": {
+      "nm-applet": 40,
+      "blueman": 30,
+      "KeePassXC": 20,
+      "Steam": 10,
+      "Throne": -100
+    }
   }
 }

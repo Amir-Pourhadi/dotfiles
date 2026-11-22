@@ -21,7 +21,7 @@ QUERY=""
 
 if $NSFW; then
   JSON=$(curl --fail --silent --show-error --proxy "$PROXY" \
-    "https://wallhaven.cc/api/v1/search?apikey=${API_KEY}&sorting=${SORTING}&categories=000&purity=001&atleast=${MIN_RESOLUTION}")
+    "https://wallhaven.cc/api/v1/search?apikey=${API_KEY}&sorting=${SORTING}&categories=001&purity=001&atleast=${MIN_RESOLUTION}")
 else
   QUERY="${CATEGORIES[RANDOM % ${#CATEGORIES[@]}]}"
   QUERY="${QUERY// /+}"

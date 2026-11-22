@@ -40,7 +40,7 @@ dot_config/zsh/
 | `0_env.zsh` | SSH agent, editor, PATH, colors, pager |
 | `1_tools.zsh` | Shell options, vi mode, keybindings, completion, prompt, plugins |
 | `2_history.zsh` | History storage, deduplication, sharing, safety |
-| `3_aliases.zsh` | File navigation, dotfiles, shortcuts, downloads |
+| `3_aliases.zsh` | File navigation, dotfiles, shortcuts |
 
 ## Tools and Plugins
 - Starship — prompt
@@ -51,7 +51,7 @@ dot_config/zsh/
 - zsh-syntax-highlighting — syntax highlighting
 - eza — file listing
 - bat — completion previews
-- aria2 — download functions
+- aria2 — command-line downloader
 
 ## Key Behavior
 - Vi editing mode is explicitly enabled.
