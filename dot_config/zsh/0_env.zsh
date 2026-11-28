@@ -1,7 +1,10 @@
-# ------------- Environment -------------
+# ----- Environment -----
 
-# OpenSSH agent
-export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+# Keep inherited agents, including SSH-forwarded ones.
+if [[ -z "${SSH_AUTH_SOCK:-}" && -n "${XDG_RUNTIME_DIR:-}" &&
+  -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]]; then
+  export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+fi
 
 # Network
 export PROXYCHAINS_CONF_FILE="$HOME/.config/proxychains/proxychains.conf"

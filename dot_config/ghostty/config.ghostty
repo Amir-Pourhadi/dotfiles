@@ -1,22 +1,21 @@
-#─── 🚀 Startup ───────────────────────────
+# ----- Startup -----
 command = tmux new-session -A -s Fedora
 
-#─── ❌ Window ────────────────────────────
+# ----- Window -----
 window-decoration = false
 confirm-close-surface = false
 window-save-state = never
-gtk-titlebar = false
 
-#─── 🎨 Theme ─────────────────────────────
+# ----- Theme -----
 theme = Catppuccin Mocha
 
-#─── 🔤 Font ──────────────────────────────
+# ----- Font -----
 font-family = Maple Mono NF
 font-size = 16.85
 
-#─── 🌄 Background ────────────────────────
+# ----- Background -----
 background = black
 background-opacity = 0.88
 
-#─── 🧱 Padding ───────────────────────────
+# ----- Padding -----
 window-padding-balance = true

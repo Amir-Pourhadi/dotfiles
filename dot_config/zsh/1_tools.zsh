@@ -1,4 +1,4 @@
-# ------------- Shell Options -------------
+# ----- Shell Options -----
 
 setopt AUTO_CD
 setopt AUTO_PUSHD
@@ -6,7 +6,7 @@ setopt PUSHD_IGNORE_DUPS
 setopt INTERACTIVE_COMMENTS
 setopt EXTENDED_GLOB
 
-# ------------- Vi Mode & Keybindings -------------
+# ----- Vi Mode & Keybindings -----
 
 bindkey -v
 
@@ -36,23 +36,23 @@ bindkey -M vicmd 'p' zle_clipboard_paste
 autoload -Uz bracketed-paste-magic
 zle -N bracketed-paste bracketed-paste-magic
 
-# ------------- Completion -------------
+# ----- Completion -----
 
-ZCOMPDUMP="$HOME/.cache/zcompdump"
+ZCOMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump-$ZSH_VERSION"
 
 autoload -Uz compinit
-if [[ -f "$ZCOMPDUMP" ]]; then
-  compinit -C -d "$ZCOMPDUMP"
-else
-  compinit -d "$ZCOMPDUMP"
+if [[ ! -d "${ZCOMPDUMP:h}" ]]; then
+  mkdir -p -- "${ZCOMPDUMP:h}"
 fi
+# Reuse the dump while still ignoring completion files with unsafe permissions.
+compinit -i -d "$ZCOMPDUMP"
 
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' verbose yes
 
-# ------------- Command-Line Tools -------------
+# ----- Command-Line Tools -----
 
 if (( $+commands[zoxide] )); then
   eval "$(zoxide init zsh)"
@@ -67,7 +67,7 @@ if (( $+commands[starship] )); then
   eval "$(starship init zsh)"
 fi
 
-# ------------- FZF Tab -------------
+# ----- FZF Tab -----
 
 FZF_TAB_PLUGIN="$HOME/.local/share/fzf-tab/fzf-tab.plugin.zsh"
 
@@ -79,7 +79,7 @@ if [[ -r "$FZF_TAB_PLUGIN" ]]; then
   zstyle ':fzf-tab:complete:*' fzf-preview 'bat --color=always --style=numbers --line-range=:200 "$realpath" 2>/dev/null'
 fi
 
-# ------------- Suggestions & Highlighting -------------
+# ----- Suggestions & Highlighting -----
 
 if [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
   source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh

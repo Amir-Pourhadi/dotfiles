@@ -33,10 +33,9 @@ No automatic session management plugin is used.
 
 ### Initialization Order
 
-1. Declare plugins and Catppuccin options.
-2. Source the Catppuccin theme.
-3. Configure status modules and appearance.
-4. Start TPM after all configuration is complete.
+1. Declare plugins and configure Catppuccin and the status line.
+2. Start TPM if installed. TPM loads Catppuccin once, and the status line
+   expands its directory module when it renders.
 
 ## Keybindings
 

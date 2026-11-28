@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# ---------------- Directory Display ----------------
+# ----- Directory Display -----
 
 DIR="${1:-$PWD}"
 

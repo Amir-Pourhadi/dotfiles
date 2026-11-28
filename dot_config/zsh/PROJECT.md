@@ -43,7 +43,9 @@ dot_config/zsh/
 | `3_aliases.zsh` | File navigation, dotfiles, shortcuts |
 
 ## Tools and Plugins
-- Starship — prompt
+- Starship — prompt, with settings managed in `dot_config/starship.toml`.
+  Git branch and status counts are shown; diff line counts are omitted to
+  keep the prompt responsive in modified repositories.
 - Zoxide — directory navigation
 - FZF — fuzzy search and widgets
 - fzf-tab — fuzzy completion
@@ -59,6 +61,9 @@ dot_config/zsh/
 - `p` in vi command mode pastes from the Wayland clipboard.
 - FZF provides history, file, and directory widgets.
 - History is shared between active shell sessions.
+- The `cd` alias uses Zoxide when available; otherwise `cd` is built in.
+- Completion caches are versioned by Zsh and checked for unsafe permissions.
+- An inherited SSH agent is preserved; the local agent socket is used only as a fallback if it exists.
 - PATH entries are unique, with Volta and user-local directories taking priority.
 
 ## Dependencies

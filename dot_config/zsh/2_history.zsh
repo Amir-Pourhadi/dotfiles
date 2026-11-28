@@ -1,4 +1,4 @@
-# ------------- History -------------
+# ----- History -----
 
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
@@ -14,8 +14,7 @@ setopt HIST_FIND_NO_DUPS
 setopt HIST_REDUCE_BLANKS
 setopt HIST_IGNORE_SPACE
 
-# Immediate saving and sharing
-setopt INC_APPEND_HISTORY
+# Share history and save new entries immediately.
 setopt SHARE_HISTORY
 
 # Safety

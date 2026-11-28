@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# ---------------- Window Icon ----------------
+# ----- Window Icon -----
 
 CONFIG="$HOME/.config/tmux/scripts/icons.conf"
 TITLE="${1:-}"

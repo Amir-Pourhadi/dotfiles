@@ -1,4 +1,4 @@
-# ------------- Zsh Configuration -------------
+# ----- Zsh Configuration -----
 
 export ZSH_CONFIG="$HOME/.config/zsh"
 

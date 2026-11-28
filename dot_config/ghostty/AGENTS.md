@@ -12,7 +12,7 @@
 
 - Preserve the `Fedora` tmux session startup command.
 - Keep Catppuccin Mocha.
-- Keep Maple Mono NF at 16.85 points.
+- Keep the hinted Maple Mono NF build at 16.85 points, with ligatures enabled.
 - Preserve the black background and 0.88 opacity.
 - Do not copy bundled Ghostty themes or shell-integration resources.
 - Do not introduce unnecessary shell integration overrides.
@@ -28,8 +28,6 @@
 
 ## Formatting
 
-- Use single-line section headers with decorative Unicode separators.
-- Use a relevant Nerd Font icon or emoji for each section.
-- Keep section titles aligned consistently.
+- Follow the section header style in the root `AGENTS.md`.
 - Group settings by responsibility.
 - Keep comments concise and avoid unnecessary explanations.

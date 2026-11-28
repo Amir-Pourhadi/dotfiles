@@ -11,7 +11,7 @@ Ghostty is the primary terminal emulator for the Fedora 45 Sway desktop.
 - **Shell:** Zsh
 - **Multiplexer:** tmux
 - **Theme:** Catppuccin Mocha
-- **Font:** Maple Mono NF
+- **Font:** Maple Mono NF v7.9 (hinted build)
 
 ## 2. Configuration
 
@@ -19,10 +19,10 @@ The configuration defines:
 
 - tmux as the default startup command.
 - A shared tmux session named `Fedora`.
-- Borderless windows without GTK titlebars.
+- `window-decoration = false` disables borders and the GTK titlebar.
 - Catppuccin Mocha with a pure-black background.
 - 88% background opacity.
-- Maple Mono NF at 16.85 points.
+- Maple Mono NF at 16.85 points, with ligatures enabled.
 - Balanced window padding.
 - Disabled window-state persistence.
 
@@ -61,7 +61,7 @@ Keep appearance consistent with the broader desktop configuration.
 | Ghostty          | Terminal emulator             |
 | tmux             | Session and window management |
 | Zsh              | Interactive shell             |
-| Maple Mono NF    | Terminal font                 |
+| [Maple Mono NF (hinted)](https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip) | Terminal font |
 | Catppuccin Mocha | Terminal theme                |
 
 Ghostty's bundled themes and shell-integration files are application resources and should not be copied into this repository.
