@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enter on a past result copies it. Shift+Enter evaluates what you typed.
+# Enter evaluates a new expression or copies a selected result.
 history=()
 while true; do
   out=$(for h in "${history[@]}"; do printf '%s\n' "$h"; done | fuzzel --dmenu --prompt "   ") || exit 0

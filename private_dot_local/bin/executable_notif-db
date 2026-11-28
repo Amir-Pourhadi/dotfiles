@@ -9,13 +9,13 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-# ---------------- Configuration ----------------
+# ----- Configuration -----
 
 DB_PATH = Path.home() / ".local/share/dunst/notifications.db"
 SQLITE_TIMEOUT = 10
 
 
-# ---------------- Database ----------------
+# ----- Database -----
 
 def connect() -> sqlite3.Connection:
     """Open a database connection with a bounded lock-wait time."""
@@ -49,7 +49,7 @@ def format_datetime(value: str | None) -> str:
     return local_datetime(value, "%Y-%m-%d %H:%M:%S %z")
 
 
-# ---------------- Archive operations ----------------
+# ----- Archive Operations -----
 
 def list_records() -> None:
     """Print all archived notification fields as JSON, newest first."""
@@ -114,7 +114,7 @@ def clear_records() -> None:
             connection.execute("DELETE FROM notifications")
 
 
-# ---------------- Command-line interface ----------------
+# ----- Command-line Interface -----
 
 def parse_args() -> argparse.Namespace:
     """Parse the requested archive operation."""

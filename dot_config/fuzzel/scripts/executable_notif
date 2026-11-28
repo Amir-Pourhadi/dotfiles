@@ -5,7 +5,7 @@ set -u
 db="$HOME/.local/bin/notif-db"
 prompt="󰂚   "
 
-# ---------------- [1] Fuzzel helpers ----------------
+# ----- Fuzzel Helpers -----
 
 valid_index() {
   [[ "$1" =~ ^[0-9]+$ ]]
@@ -15,16 +15,14 @@ get_record() {
   jq -c --argjson index "$1" '.[$index] // empty' <<< "$records"
 }
 
-# ---------------- [2] Generic application icon resolver ----------------
+# ----- Generic Application Icon Resolver -----
 
 notification_icon() {
-  local record="$1"
-  local icon desktop desktop_file app_dir file
+  local icon="$1" desktop="$2"
+  local desktop_file app_dir file
   local -a app_dirs=()
 
   # Prefer the icon supplied directly by Dunst.
-  icon=$(jq -r '.icon_path // ""' <<< "$record")
-
   if [[ -n "$icon" ]]; then
     if [[ "$icon" == /* ]]; then
       if [[ -f "$icon" ]]; then
@@ -38,8 +36,6 @@ notification_icon() {
   fi
 
   # Resolve the application's desktop entry.
-  desktop=$(jq -r '.desktop_entry // ""' <<< "$record")
-
   if [[ -n "$desktop" ]]; then
     desktop_file="${desktop##*/}"
 
@@ -106,7 +102,7 @@ notification_icon() {
   printf '%s\n' "dialog-information"
 }
 
-# ---------------- [3] Notification content ----------------
+# ----- Notification Content -----
 
 notification_text() {
   jq -r '
@@ -175,7 +171,7 @@ copy_notification() {
   printf '%s' "$content" | wl-copy
 }
 
-# ---------------- [4] Archive actions ----------------
+# ----- Archive Actions -----
 
 delete_notification() {
   local id
@@ -197,7 +193,7 @@ clear_archive() {
   fi
 }
 
-# ---------------- [5] Application focusing ----------------
+# ----- Application Focusing -----
 
 focus_notification() {
   local app desktop windows count win_idx con_id status
@@ -290,7 +286,8 @@ focus_notification() {
   else
     mapfile -t win_labels < <(
       jq -r '.[] |
-        "[\(.app_id // .class // .instance)] — \(.title)"
+        first(.app_id, .class, .instance, "?" | select(length > 0)) as $app |
+        "[\($app)] — \(.title)" | gsub("[\r\n\t]+"; " ")
       ' <<< "$windows"
     )
 
@@ -311,7 +308,7 @@ focus_notification() {
   swaymsg "[con_id=$con_id] focus" >/dev/null 2>&1
 }
 
-# ---------------- [6] Open notification ----------------
+# ----- Open Notification -----
 
 open_notification() {
   local record="$1"
@@ -353,46 +350,45 @@ open_notification() {
   focus_notification "$record"
 }
 
-# ---------------- [7] Notification list ----------------
+# ----- Notification List -----
 
 show_notification_list() {
-  local record label icon desktop cache_key
+  local label icon icon_path desktop cache_key
   local -A icon_cache=()
 
-  while IFS= read -r record; do
-    label=$(jq -r '
-      def plain_text:
-        gsub("<[^>]*>"; "");
-
-      (.time_label // "Unknown") +
-      "  [" + (.urgency // "?") + "] " +
-      (.app_name // "Unknown") + " — " +
-      ((.summary // "") | plain_text | gsub("[\r\n\t]+"; " ")) +
-      " — " +
-      ((.body // "") | plain_text | gsub("[\r\n\t]+"; " ") | .[0:120])
-    ' <<< "$record")
-
-    desktop=$(jq -r '.desktop_entry // ""' <<< "$record")
-
-    # Empty desktop entries need a valid associative-array key.
-    cache_key="${desktop:-__no_desktop_entry__}"
-
-    # Resolve each desktop entry only once per list display.
+  while IFS= read -r -d '' label && IFS= read -r -d '' icon_path &&
+    IFS= read -r -d '' desktop; do
+    # An application can supply different icons for individual notifications.
+    cache_key="${#icon_path}:$icon_path$desktop"
     if [[ -n "${icon_cache[$cache_key]+present}" ]]; then
       icon="${icon_cache[$cache_key]}"
     else
-      icon=$(notification_icon "$record")
+      icon=$(notification_icon "$icon_path" "$desktop")
       icon_cache["$cache_key"]="$icon"
     fi
 
     printf '%s\0icon\x1f%s\n' "$label" "$icon"
-  done < <(jq -c '.[]' <<< "$records") |
+  # Batch the archive into rows; NULs preserve empty fields and spaces.
+  done < <(jq -j '
+    def plain_text: gsub("<[^>]*>"; "");
+    def one_line: gsub("[\r\n\t\u0000\u001f]+"; " ");
+    .[] |
+    [
+      ((.time_label // "Unknown") +
+       "  [" + (.urgency // "?") + "] " +
+       (.app_name // "Unknown") + " — " +
+       ((.summary // "") | plain_text) + " — " +
+       ((.body // "") | plain_text | one_line | .[0:120])),
+      (.icon_path // ""),
+      (.desktop_entry // "")
+    ][] | one_line, "\u0000"
+  ' <<< "$records") |
     fuzzel --dmenu --index --width 90 \
       --prompt "$prompt" \
       --mesg "Enter details  ·  Ctrl+C copy  ·  Ctrl+Enter delete  ·  Alt+Enter clear"
 }
 
-# ---------------- [8] Main notification history ----------------
+# ----- Main Notification History -----
 
 while true; do
   if ! records=$("$db" list); then
@@ -407,7 +403,7 @@ while true; do
   idx=$(show_notification_list)
   status=$?
 
-  # ---------------- [9] List keyboard actions ----------------
+  # ----- List Keyboard Actions -----
 
   case "$status" in
     10)
@@ -450,11 +446,14 @@ while true; do
       ;;
   esac
 
-  # ---------------- [10] Notification details ----------------
+  # ----- Notification Details -----
 
   while true; do
     details=$(notification_details "$record")
-    icon=$(notification_icon "$record")
+    mapfile -d '' -t icon_fields < <(
+      jq -j '(.icon_path // ""), "\u0000", (.desktop_entry // ""), "\u0000"' <<< "$record"
+    )
+    icon=$(notification_icon "${icon_fields[0]:-}" "${icon_fields[1]:-}")
 
     printf 'Open / focus\0icon\x1f%s\n' "$icon" |
       fuzzel --dmenu --index --lines 1 --width 90 \
@@ -463,7 +462,7 @@ while true; do
 
     detail_status=$?
 
-    # ---------------- [11] Detail keyboard actions ----------------
+    # ----- Detail Keyboard Actions -----
 
     case "$detail_status" in
       10)

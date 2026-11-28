@@ -8,13 +8,13 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-# ---------------- Configuration ----------------
+# ----- Configuration -----
 
 DB_PATH = Path.home() / ".local/share/dunst/notifications.db"
 MAX_RECORDS = 2_000
 SQLITE_TIMEOUT = 10
 
-# ---------------- Notification filters ----------------
+# ----- Notification Filters -----
 
 IGNORED_SUMMARIES = re.compile(
     r"^(?:Volume|Brightness):\s*\d+(?:\.\d+)?%?$",
@@ -45,7 +45,7 @@ def should_archive(data: tuple[str, ...]) -> bool:
     return not IGNORED_SUMMARIES.fullmatch(summary)
 
 
-# ---------------- Database ----------------
+# ----- Database -----
 
 CREATE_TABLE = """
     CREATE TABLE IF NOT EXISTS notifications (

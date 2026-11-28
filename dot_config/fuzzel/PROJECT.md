@@ -42,15 +42,18 @@ All launcher entry points are located in `scripts/`.
 | `calc` | Evaluate expressions with Qalculate and keep a temporary result history. |
 | `clip` | Browse, copy, and delete clipboard history through cliphist. |
 | `emoji` | Search Unicode emoji and custom symbols, then insert selections. |
-| `files` | Search files under `$HOME`, open them, reveal their folders, or copy paths. |
+| `files` | Search XDG user folders and `~/Projects`, then open files, reveal their folders, or copy paths. |
 | `google` | Search Google using an encoded query. |
 | `notif` | Browse and manage archived Dunst notifications. |
-| `power` | Suspend, reboot, or shut down with confirmation where appropriate. |
 | `windows` | Search open Sway windows and focus the selected window. |
 
 Additional data:
 
 - `symbols.txt`: Custom symbols available in the emoji picker.
+
+Run `~/.config/fuzzel/scripts/files --all` to search from the home directory
+without honoring ignore files. Both modes exclude `node_modules`,
+`__pycache__`, `.venv`, hidden files, and symlink targets.
 
 ## 4. Sway Integration
 
@@ -72,7 +75,6 @@ Current Run-mode shortcuts:
 | `v` | Clipboard history |
 | `w` | Window switching |
 | `e` | Emoji picker |
-| `p` | Power menu |
 | `n` | Notification history |
 
 The main launcher is available through `$mod+space`.
@@ -91,12 +93,12 @@ Commands used by the launcher scripts:
 | `wl-copy` | Clipboard operations |
 | `wtype` | Emoji insertion |
 | `fd` | File search |
+| `xdg-user-dir` | Resolve the configured home folders for file search |
 | `thunar` | File manager integration |
 | `jq` | JSON processing |
 | `swaymsg` | Window switching |
 | `notify-send` | User feedback |
 | `xdg-open` | Opening URLs and files |
-| `systemctl` | Power actions |
 | `ghostty` | Terminal integration |
 | `setsid` | Detached application launching |
 
