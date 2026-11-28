@@ -53,7 +53,7 @@ Do not reintroduce previously removed components such as Walker, Mako, or EasyEf
 
 - Use Catppuccin Mocha consistently.
 - Keep the existing Inter typography.
-- Follow the separator convention: `-------------`.
+- Follow the section header style in the root `AGENTS.md`.
 - Keep visual changes consistent across desktop components.
 
 ## System Constraints
@@ -69,7 +69,8 @@ Before changing configuration:
 1. Inspect the relevant files and dependencies.
 2. Understand the existing behavior.
 3. Prefer the smallest coherent change.
-4. Validate the Sway configuration with `sway -C`.
+4. Run `python3 tools/check.py` from the source repository to catch errors in
+   included Sway files as well as config errors that make `sway -C` fail.
 5. Review the resulting diff before deployment.
 
 Do not run `chezmoi apply` without explicit approval.

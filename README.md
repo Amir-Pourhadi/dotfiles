@@ -30,6 +30,7 @@ The repository includes configurations for:
 - GTK
 - aria2
 - Proxychains-NG
+- Graceful power-off
 - Other desktop utilities
 
 ## Repository Structure
@@ -67,6 +68,9 @@ conf edit <file>
 ```
 
 For initial setup and first deployment, see [`SETUP.md`](SETUP.md). Routine deployments require reviewing the diff and explicit approval.
+
+From the source repository, run `python3 tools/check.py` to validate the
+configuration without applying it.
 
 ## Documentation
 

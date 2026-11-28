@@ -32,7 +32,7 @@ The desktop is built around Sway and Wayland, with a minimal collection of utili
 
 Main applications and tools include:
 
-- Sway, Swaylock, Swayidle and Swaybg
+- Sway
 - Fuzzel
 - Dunst
 - Waybar
@@ -77,28 +77,41 @@ dotfiles/
 │   ├── keyd/
 │   ├── nvim/
 │   ├── proxychains/
+│   ├── starship.toml
 │   ├── sway/
 │   ├── systemd/
 │   ├── tmux/
+│   ├── wallhaven/
 │   ├── waybar/
+│   ├── xkb/
 │   └── zsh/
 │
 ├── etc/
-│   └── systemd/system/          # Git-tracked; manually installed system unit
-└── private_dot_local/
-    └── bin/
+│   └── systemd/                 # Git-tracked; manually installed system configuration
+├── private_dot_local/
+│   └── bin/
+└── tools/
 ```
 
 The tree reflects the current repository layout.
 
 Wallpaper automation is managed through:
 
-- `dot_config/systemd/user/` — Wallpaper service and timer.
+- `dot_config/systemd/user/` — awww, wallpaper service, and session timer.
 - `private_dot_local/bin/` — Wallpaper update and related utility scripts.
 
 Proxychains-NG is configured in `dot_config/proxychains/`. Its system-level DNS daemon unit is tracked under `etc/systemd/system/` and installed manually; see `dot_config/proxychains/PROJECT.md`.
 
 Updates run only when the configured local proxy is reachable; otherwise, systemd skips the service execution.
+
+Graceful shutdown is managed through:
+
+- `private_dot_local/bin/executable_graceful-poweroff` — cancelable countdown,
+  stop desktop autostart, detach tmux, close Steam and desktop applications in
+  order, stop the configured user units, then request `systemctl poweroff`.
+  Failures in the sequence abort the request. See the `graceful-poweroff` journal.
+- `dot_config/sway/config.d/65-bindings-power.conf` — the `XF86PowerOff` binding that runs the script.
+- `etc/systemd/` — logind power-key and lid overrides, the pre-shutdown DNS and proxy flush unit, and stop-timeout drop-ins, all installed manually.
 
 ### Configuration Organization
 
@@ -133,11 +146,9 @@ The source directory is explicitly configured in `chezmoi.toml`.
 
 ### Documentation Exclusion
 
-The root `.chezmoiignore` excludes:
-
-- Markdown files recursively.
-
-Repository documentation remains available to Git and AI agents but is not deployed into the home directory by chezmoi. The `etc/**` rule also excludes system-level files from chezmoi; those files remain tracked by Git and are installed manually into their system destinations.
+The root `.chezmoiignore` excludes Markdown documentation, `tools/`, and
+`etc/` from deployment. System-level files are installed manually as described
+in [`SETUP.md`](SETUP.md).
 
 ### Workflow
 
@@ -200,30 +211,10 @@ GTK3 and GTK4 settings are managed through chezmoi. GTK4 theme CSS and assets re
 
 ## 6. Formatting Conventions
 
-### General Configuration
-
-Use this separator style in Sway and chezmoi configuration files:
-
-```text
--------------
-```
-
-Keep section names descriptive and formatting consistent.
-
-### Neovim
-
-Use this section header format:
-
-```lua
--- ---------------- [Nerd Font icon]  Title Case ----------------
-```
-
-Conventions:
-
-- Use Nerd Font icons, not emoji.
-- Keep two spaces between the icon and title.
-- Avoid multiline decorative banners.
-- Comments should explain meaningful details.
+Use the same `----- Title Case -----` header throughout the source tree,
+wrapped in the file's native comment syntax. Keep it on one line and leave
+out decorative icons. Comment on intent and non-obvious constraints. The
+root [`AGENTS.md`](AGENTS.md#formatting-conventions) defines the convention.
 
 ## 7. Git Workflow
 

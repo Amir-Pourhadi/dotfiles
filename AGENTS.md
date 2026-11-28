@@ -42,19 +42,13 @@ The goal is a unified, minimal, maintainable configuration across terminal, edit
 
 ## Formatting Conventions
 
-Use these separators in Sway and chezmoi configuration:
-
-`-------------`
-
-Neovim configuration sections should use:
-
-`-- ---------------- [Nerd Font icon]  Title Case ----------------`
-
-Neovim comments should clarify something meaningful.
-
-Do not use emoji icons in Neovim configuration.
-
-Do not use multiline decorative banners.
+- Use one line for section headers: `----- Title Case -----`, inside the
+  file's native comment syntax, e.g. `# ----- Startup -----` or
+  `-- ----- Startup -----`.
+- Keep section headers and comments free of decorative icons and multiline
+  banners. This does not change icons displayed by applications.
+- Add comments when they explain intent, a dependency, or a non-obvious
+  constraint.
 
 ## Documentation Hierarchy
 

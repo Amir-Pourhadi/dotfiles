@@ -8,6 +8,24 @@ This document covers cloning this repository and performing its first chezmoi de
 - Git.
 - chezmoi.
 
+For the Sway session, install Fedora's `sway-systemd`, Waybar, Dunst,
+and awww alongside Sway. Install the components you use:
+
+- For Waybar's mode help panel: `python3-gobject`, `python3-cairo`, and `gtk-layer-shell`.
+- For the keyboard layout and Steam helpers: `jq`; for the PS4 controller:
+  `python3-evdev` and `wtype` plus permissions for the controller and `/dev/uinput`.
+- For the theme: Inter, [Maple Mono NF v7.9 (hinted)](https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip), Papirus-Dark, Bibata Modern Ice,
+  and Catppuccin Mocha Mauve GTK. Place the GTK theme in
+  `~/.local/share/themes/catppuccin-mocha-mauve-standard+default` so the
+  GTK4 links resolve.
+- For the shell: Starship, Zoxide, FZF, and other optional tools listed in
+  [the Zsh project docs](dot_config/zsh/PROJECT.md).
+- For ordered desktop startup: NetworkManager, BlueZ, and the installed apps
+  listed in [the Sway project docs](dot_config/sway/PROJECT.md#startup-and-desktop-integration).
+- For Neovim: Git and the language-tool prerequisites listed in
+  [the Neovim project docs](dot_config/nvim/PROJECT.md). Mason installs
+  the configured language servers and formatters, including Pyright.
+
 ## Clone the Repository
 
 ### 1. Clone the repository into the configured source directory:
@@ -46,6 +64,71 @@ chezmoi apply
 
 This applies the repository's managed configuration to the home directory. Do not use `--force` to bypass conflicts without understanding their cause.
 
+### Desktop appearance
+
+The GTK settings files select the theme. To also advertise a dark appearance
+to apps that use the desktop portal, set the persistent preference once from
+your graphical session:
+
+```bash
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+```
+
+### tmux plugins
+
+Install TPM at `~/.config/tmux/plugins/tpm` if it isn't already installed:
+
+```bash
+git clone https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm
+```
+
+In tmux, reload the configuration with `Alt+Space`, then `r`. Press
+`Alt+Space`, then `I` (uppercase) to install the plugins. Reload again once
+Catppuccin is installed.
+
+### System-wide keyd configuration
+
+If you use keyd, install the checked configuration as a root-owned file.
+This replaces the old symlink on existing setups. Run the commands from the
+repository root and reboot or reload keyd to activate future changes:
+
+```bash
+keyd check dot_config/keyd/default.conf
+sudo install -T -o root -g root -m 0644 dot_config/keyd/default.conf /etc/keyd/default.conf
+```
+
+### System-wide shutdown configuration
+
+The graceful power-off chain relies on system-level files that chezmoi does
+not deploy. Install them from the repository root:
+
+```bash
+sudo install -D -o root -g root -m 0644 etc/systemd/logind.conf.d/powerkey.conf /etc/systemd/logind.conf.d/powerkey.conf
+sudo install -D -o root -g root -m 0644 etc/systemd/logind.conf.d/lid.conf /etc/systemd/logind.conf.d/lid.conf
+sudo install -D -o root -g root -m 0644 etc/systemd/system/graceful-flush.service /etc/systemd/system/graceful-flush.service
+sudo install -D -o root -g root -m 0644 etc/systemd/system.conf.d/shutdown-timeouts.conf /etc/systemd/system.conf.d/shutdown-timeouts.conf
+sudo install -D -o root -g root -m 0644 etc/systemd/user.conf.d/shutdown-timeouts.conf /etc/systemd/user.conf.d/shutdown-timeouts.conf
+sudo systemctl daemon-reload
+sudo systemctl enable --now graceful-flush.service
+```
+
+Reboot to apply logind and the stop timeouts. Verify that
+`systemctl show -p DefaultTimeoutStopUSec` and
+`systemctl --user show -p DefaultTimeoutStopUSec` both report three minutes.
+The flush unit runs when it stops during shutdown, before the resolver and
+proxy daemon stop. Inspect the last run with
+`journalctl -b -1 -u graceful-flush.service` after reboot.
+
+### Optional Wallhaven updates
+
+Keep existing `~/.config/wallhaven/config` and `env` files. On a fresh
+setup, use the deployed `config.example` and `env.example` as starting points.
+Put your API key in the local `config` and proxy address in the local `env`;
+keep the real files out of Git and readable only by your user. Install
+`curl`, `jq`, `aria2c`, `file`, and awww. The session timer starts
+`wallpaper.service` when Sway is running; the same service is used by
+the manual wallpaper shortcut.
+
 ## Verify
 
 Check the resulting chezmoi state:
@@ -55,6 +138,13 @@ chezmoi status
 ```
 
 Then validate the relevant applications and services using the instructions in their project-specific documentation.
+
+Before applying changes, run `python3 tools/check.py` from the source repository
+on Fedora with `luajit` installed. It checks script syntax, Sway/Waybar
+workspace and mode consistency, Starship, Sway, and systemd units and timeout
+drop-ins without changing the live configuration.
+Test login, controller input, and clipboard behavior separately after approved
+deployment.
 
 ## After Setup
 

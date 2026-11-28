@@ -1,9 +1,14 @@
-# ---------------- Repository Documentation ----------------
+# ----- Repository Documentation -----
 
 # Ignore all Markdown files, including nested project documentation.
 **/*.md
 
-# ---------------- System-Level Configuration ----------------
+# ----- System-Level Configuration -----
 
 # Keep system configuration in Git; install it manually outside chezmoi.
 etc/**
+
+# ----- Repository Tools -----
+
+tools
+tools/**
