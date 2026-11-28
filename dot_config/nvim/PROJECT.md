@@ -100,6 +100,7 @@ Tools declared in `ensure_installed`:
 **Language servers**
 
 - `typescript-language-server`
+- `pyright`
 - `eslint-lsp`
 - `html-lsp`
 - `css-lsp`
@@ -194,6 +195,8 @@ Keep Snacks configuration modular and avoid moving unrelated functionality into 
 Visual direction:
 
 - Dark and minimal interfaces.
+- Transparent editor and floating-window backgrounds, with rounded popup borders
+  except for the completion menu and its documentation.
 - OLED-friendly styling.
 - Consistent visual language across desktop applications.
 - Avoid excessive decoration and visual clutter.
@@ -205,6 +208,7 @@ The broader desktop theme aims for consistency across Ghostty, tmux, Neovim, Zsh
 - tmux is the primary terminal multiplexer.
 - vim-tmux-navigator provides navigation between Neovim and tmux panes.
 - Snacks terminal is intended for occasional commands, not as a replacement for tmux.
+- Press `Esc` in the Snacks terminal to return to Neovim Normal mode.
 - lazy.nvim manages plugin installation and loading.
 - Mason manages external language servers and development tools.
 

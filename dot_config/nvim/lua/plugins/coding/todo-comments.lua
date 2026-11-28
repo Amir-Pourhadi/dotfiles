@@ -1,12 +1,12 @@
---─── 📝 TODO Comments ───────────────────────
+-- ----- TODO Comments -----
 return {
-	"folke/todo-comments.nvim",
+  "folke/todo-comments.nvim",
 
-	event = { "BufReadPre", "BufNewFile" },
+  event = { "BufReadPre", "BufNewFile" },
 
-	dependencies = {
-		"nvim-lua/plenary.nvim",
-	},
+  dependencies = {
+    "nvim-lua/plenary.nvim",
+  },
 
-	opts = {},
+  opts = {},
 }

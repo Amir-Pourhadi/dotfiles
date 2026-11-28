@@ -1,4 +1,4 @@
--- ---------------- 󰌌  Auto Pairs ----------------
+-- ----- Auto Pairs -----
 
 return {
   "windwp/nvim-autopairs",

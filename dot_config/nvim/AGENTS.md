@@ -16,13 +16,7 @@
 - Group related plugin specifications by responsibility.
 - Keep plugin loading intentional and preserve lazy-loading.
 
-Section headers must follow:
-
-`-- ---------------- [Nerd Font icon]  Title Case ----------------`
-
-- Use Nerd Font icons, never emoji.
-- Use exactly two spaces after the icon.
-- Do not use multiline decorative banners.
+Use the repository-wide section header style from the root `AGENTS.md`.
 
 ## Constraints
 

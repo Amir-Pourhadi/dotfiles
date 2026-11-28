@@ -1,62 +1,62 @@
 return {
-  -- ---------------- 󰊄  Notifications ----------------
+  -- ----- Notifications -----
 
-  -- 󰍡  Replace vim.notify with a modern notification UI.
+  -- Replace vim.notify with a modern notification UI.
   notifier = {
     enabled = true,
 
-    -- 󰥔  Automatically dismiss notifications after 3 seconds.
+    -- Automatically dismiss notifications after 3 seconds.
     timeout = 3000,
   },
 
-  -- ----------------   Input ----------------
+  -- ----- Input -----
 
-  -- 󰏪  Replace vim.ui.input with a modern floating input.
+  -- Replace vim.ui.input with a modern floating input.
   input = {
     enabled = true,
   },
 
-  -- ----------------   Indentation ----------------
+  -- ----- Indentation -----
 
-  -- 󰘍  Draw indentation guides and scope indicators.
+  -- Draw indentation guides and scope indicators.
   indent = {
     enabled = true,
 
-    -- 󰄴  Disable animations for a more responsive editor.
+    -- Keep indentation guides static when moving between scopes.
     animate = {
-       -- enabled = true,
+      enabled = false,
     },
 
-    -- 󰅩  Highlight the current indentation scope.
+    -- Highlight the current indentation scope.
     scope = {
       enabled = true,
     },
   },
 
-  -- ---------------- 󰆋  Scope ----------------
+  -- ----- Scope -----
 
-  -- 󰅩  Improve scope awareness while editing.
+  -- Improve scope awareness while editing.
   scope = {
     enabled = true,
   },
 
-  -- ----------------   Word References ----------------
+  -- ----- Word References -----
 
-  -- 󰓎  Highlight references to the word under the cursor.
+  -- Highlight references to the word under the cursor.
   words = {
     enabled = true,
   },
 
-  -- ---------------- 󰑕  Rename ----------------
+  -- ----- Rename -----
 
-  -- 󰬲  Provide a better file rename experience.
+  -- Provide a better file rename experience.
   rename = {
     enabled = true,
   },
 
-  -- ----------------   Scratch ----------------
+  -- ----- Scratch -----
 
-  -- 󰈔  Create temporary scratch buffers for notes and experiments.
+  -- Create temporary scratch buffers for notes and experiments.
   scratch = {
     enabled = true,
   },

@@ -1,4 +1,4 @@
--- ---------------- 🍿 Snacks Config ----------------
+-- ----- Snacks Config -----
 
 return {
   -- Performance

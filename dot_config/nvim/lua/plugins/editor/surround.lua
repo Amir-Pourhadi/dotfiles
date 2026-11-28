@@ -1,10 +1,10 @@
---─── 🧱 Surround ───────────────────────────
+-- ----- Surround -----
 return {
-	"kylechui/nvim-surround",
-	event = { "BufReadPre", "BufNewFile" },
-	version = "*",
+  "kylechui/nvim-surround",
+  event = { "BufReadPre", "BufNewFile" },
+  version = "*",
 
-	config = function()
-		require("nvim-surround").setup({})
-	end,
+  config = function()
+    require("nvim-surround").setup({})
+  end,
 }

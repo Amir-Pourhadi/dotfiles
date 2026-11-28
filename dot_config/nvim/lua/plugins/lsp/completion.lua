@@ -1,60 +1,63 @@
--- ---------------- 󰧑  Completion ----------------
+-- ----- Completion -----
 
 return {
-	"saghen/blink.cmp",
+  "saghen/blink.cmp",
 
-	dependencies = {
-		{
-			"L3MON4D3/LuaSnip",
-			version = "v2.*",
-			build = "make install_jsregexp",
-		},
+  dependencies = {
+    {
+      "L3MON4D3/LuaSnip",
+      version = "v2.*",
+      build = "make install_jsregexp",
+    },
 
-		"rafamadriz/friendly-snippets",
-	},
+    "rafamadriz/friendly-snippets",
+  },
 
-	version = "*",
+  version = "*",
 
-	opts = {
-		keymap = {
-			preset = "default",
-		},
+  opts = {
+    keymap = {
+      preset = "default",
+    },
 
-		appearance = {
-			nerd_font_variant = "mono",
-		},
+    appearance = {
+      nerd_font_variant = "mono",
+    },
 
-		completion = {
-			documentation = {
-				auto_show = true,
-				auto_show_delay_ms = 200,
-			},
+    completion = {
+      menu = { border = "none" },
 
-			ghost_text = {
-				enabled = true,
-			},
-		},
+      documentation = {
+        auto_show = true,
+        auto_show_delay_ms = 200,
+        window = { border = "none" },
+      },
 
-		snippets = {
-			preset = "luasnip",
-		},
+      ghost_text = {
+        enabled = true,
+      },
+    },
 
-		sources = {
-			default = {
-				"lsp",
-				"path",
-				"snippets",
-				"buffer",
-			},
-		},
+    snippets = {
+      preset = "luasnip",
+    },
 
-		fuzzy = {
-			implementation = "prefer_rust_with_warning",
-		},
-	},
+    sources = {
+      default = {
+        "lsp",
+        "path",
+        "snippets",
+        "buffer",
+      },
+    },
 
-	config = function(_, opts)
-		require("luasnip.loaders.from_vscode").lazy_load()
-		require("blink.cmp").setup(opts)
-	end,
+    fuzzy = {
+      implementation = "prefer_rust_with_warning",
+    },
+  },
+
+  config = function(_, opts)
+    require("luasnip.loaders.from_vscode").lazy_load()
+    require("blink.cmp").setup(opts)
+  end,
 }

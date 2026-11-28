@@ -1,4 +1,4 @@
--- ---------------- 🍿 Snacks ----------------
+-- ----- Snacks -----
 
 return {
   "folke/snacks.nvim",
@@ -12,4 +12,3 @@ return {
   opts = require("plugins.snacks"),
   keys = require("plugins.snacks.keymaps"),
 }
-

@@ -1,9 +1,9 @@
---─── 💡 UI Hints ───────────────────────────
+-- ----- Keybinding Hints -----
 return {
-	"folke/which-key.nvim",
-	event = "VeryLazy",
+  "folke/which-key.nvim",
+  event = "VeryLazy",
 
-	config = function()
-		require("which-key").setup({})
-	end,
+  opts = {
+    win = { border = vim.o.winborder },
+  },
 }
