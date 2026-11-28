@@ -25,6 +25,7 @@ sway/
     ├── 62-bindings-brightness.conf
     ├── 63-bindings-media.conf
     ├── 64-bindings-screenshot.conf
+    ├── 65-bindings-power.conf
     ├── 70-modes.conf
     └── 80-appearance.conf
 ```
@@ -48,6 +49,7 @@ The main `config` includes every `.conf` file in `config.d/`.
 | `62-bindings-brightness` | Display brightness controls |
 | `63-bindings-media` | Media playback controls |
 | `64-bindings-screenshot` | Screenshot shortcuts |
+| `65-bindings-power` | Graceful power-off shortcut |
 | `70-modes` | Custom keyboard modes |
 | `80-appearance` | Gaps, fonts, borders, and window appearance |
 
@@ -134,6 +136,29 @@ The PolicyKit agent is not explicitly started by this configuration.
 awww restores its last wallpaper at login. The Utils-mode `n` binding and
 the session timer start the same `wallpaper.service`, so updates cannot overlap.
 The service uses the local Wallhaven settings described in `SETUP.md`.
+
+## Graceful Shutdown
+
+The power key runs `~/.local/bin/graceful-poweroff` in every Sway binding
+mode. It shows a ten-second,
+normal-urgency countdown. A second press before the deadline closes the
+countdown and shows a short cancellation confirmation. At the deadline the
+script closes the notification explicitly so Dunst's hover pause cannot hold
+it on screen.
+
+The sequence stops desktop autostart, detaches tmux clients without
+persisting tmux state, closes Steam and the configured desktop apps in
+order, then stops the wallpaper units, controller, game workspace, layout
+helper, awww, Syncthing, and Waybar. Dunst and the user bus stay available
+to report a failure. A required stop failure aborts the power-off request;
+steps already completed stay stopped. Use
+`journalctl -t graceful-poweroff -b` to see the failed step or `-b -1` to
+review the last boot. Logind is configured to handle a long press as the
+fallback.
+
+The privileged parts of the chain are system-level files under `etc/systemd/`
+(logind overrides, a pre-shutdown DNS and proxy flush unit, and stop-timeout
+drop-ins). They are installed manually as described in `SETUP.md`.
 
 ## External Dependencies
 

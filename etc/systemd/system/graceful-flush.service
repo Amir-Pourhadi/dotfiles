@@ -1,0 +1,15 @@
+[Unit]
+Description=Flush DNS cache and sync disks before the resolver and proxy stop
+Before=shutdown.target
+# Stop ordering is reversed: flush while the resolver and proxy still exist.
+After=systemd-resolved.service proxychains4-daemon.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=-/usr/bin/resolvectl flush-caches
+ExecStop=/usr/bin/sync
+
+[Install]
+WantedBy=multi-user.target

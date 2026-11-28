@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+#
+# graceful-poweroff: ordered, cancelable power-off.
+#
+# Bound to XF86PowerOff in config.d/65-bindings-power.conf. Instead of letting
+# logind stop every process at once, it detaches tmux, closes Steam and the
+# desktop applications, stops the configured services, and only then asks systemd
+# to power off. A second press of the power button during the countdown
+# cancels the run.
+#
+# Every step is logged with `logger -t graceful-poweroff`; check the order of
+# events with:
+#   journalctl -t graceful-poweroff -b -1
+#
+# Privileged work (DNS flush, proxy daemon, stop timeouts, logind handling)
+# lives in the system units tracked under etc/systemd/. This script runs as
+# the session user and needs no privileges.
+
+set -euo pipefail
+
+export LC_ALL=C
+
+COUNTDOWN=10
+STEAM_TIMEOUT=30
+APP_TIMEOUT=10
+SERVICE_TIMEOUT=20
+
+# Applications closed after Steam, in order.
+APPS=(
+  "firefox:firefox"
+  "Telegram:Telegram"
+  "thunar:thunar"
+  "KeePassXC:keepassxc"
+  "Throne:Throne,ThroneCore"
+  "ghostty:ghostty"
+)
+
+# Leave Dunst and the user bus available to report any failure. Systemd
+# handles the rest of the session, including socket-activated services.
+SERVICES=(
+  wallpaper.timer
+  wallpaper.service
+  ps4-controller.service
+  game-workspace.service
+  app-layout.service
+  awww.service
+  syncthing.service
+  waybar.service
+)
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/graceful-poweroff"
+lock_file="$state_dir/lock"
+transition_lock="$state_dir/transition.lock"
+phase_file="$state_dir/phase"
+notify_id_file="$state_dir/notify_id"
+
+log() {
+  logger -t graceful-poweroff -- "$*" 2>/dev/null ||
+    printf '[graceful-poweroff] %s\n' "$*"
+}
+
+notify_countdown() {
+  local id
+  if id=$(timeout 2s notify-send --print-id --urgency=normal \
+    --app-name=graceful-poweroff --expire-time="$((COUNTDOWN * 1000))" \
+    "Power off" "$1") && [[ "$id" =~ ^[0-9]+$ ]]; then
+    printf '%s\n' "$id" > "$notify_id_file"
+    countdown_clock
+    printf '%s\n' "$((now_cs + COUNTDOWN * 100))" > "$phase_file"
+  else
+    log "countdown: could not show a cancelable notification"
+    return 1
+  fi
+}
+
+# Close by ID on either outcome because Dunst pauses expiry while hovered.
+close_countdown_notification() {
+  local id
+  if [[ -f "$notify_id_file" ]] && read -r id < "$notify_id_file"; then
+    timeout 2s dunstctl close "$id" 2>/dev/null || log "countdown: could not close notification $id"
+    rm -f "$notify_id_file"
+  fi
+}
+
+# Normal urgency: the confirmation follows the usual 5s timeout and
+# disappears on its own, like every other notification.
+notify_cancel() {
+  timeout 2s notify-send --urgency=normal "Power off" "Power-off cancelled." || true
+}
+
+notify_critical() {
+  timeout 2s notify-send --urgency=critical "Power off" "$1" || true
+}
+
+countdown_clock() {
+  local uptime
+  read -r uptime _ < /proc/uptime
+  now_cs=$((10#${uptime/./}))
+}
+
+if [[ "${1:-}" == "--dry-run" ]]; then
+  printf 'Would wait %ss (a second power press cancels), stop desktop startup, detach tmux, quit Steam within %ss, close desktop apps, stop configured services, then systemctl poweroff.\n' \
+    "$COUNTDOWN" "$STEAM_TIMEOUT"
+  printf 'Steps are logged with: journalctl -t graceful-poweroff\n'
+  exit 0
+fi
+
+detach_tmux() {
+  local clients client
+  if ! clients=$(timeout "$APP_TIMEOUT" tmux list-clients -F '#{client_tty}' 2>&1); then
+    case "$clients" in
+      'no server running on '* | 'error connecting to '*'(No such file or directory)')
+        log "tmux: no server running"
+        return 0
+        ;;
+      *)
+        log "tmux: could not list clients${clients:+: $clients}"
+        return 1
+        ;;
+    esac
+  fi
+  if [[ -z "$clients" ]]; then
+    log "tmux: no attached clients"
+    return 0
+  fi
+  while read -r client; do
+    if ! timeout "$APP_TIMEOUT" tmux detach-client -t "$client"; then
+      log "tmux: could not detach client $client"
+      return 1
+    fi
+  done <<< "$clients"
+  log "tmux: clients detached"
+}
+
+running() {
+  pgrep -u "$EUID" -x -- "$1" >/dev/null
+}
+
+close_app() {
+  local label=$1 wait_seconds=$2
+  shift 2
+  local -a pending=()
+  local proc start
+
+  for proc in "$@"; do
+    running "$proc" && pending+=("$proc")
+  done
+  if ((${#pending[@]} == 0)); then
+    log "$label: not running"
+    return 0
+  fi
+
+  log "$label: terminating"
+  for proc in "${pending[@]}"; do
+    # Let Steam's main process orderly stop its helpers.
+    [[ "$proc" == steamwebhelper && "${pending[0]}" == steam ]] && continue
+    pkill -TERM -u "$EUID" -x -- "$proc" || true
+  done
+  start=$SECONDS
+  while ((${#pending[@]})); do
+    if (( SECONDS - start >= wait_seconds )); then
+      log "$label: still running after ${wait_seconds}s (${pending[*]})"
+      return 1
+    fi
+    sleep 1
+    pending=()
+    for proc in "$@"; do
+      running "$proc" && pending+=("$proc")
+    done
+  done
+  log "$label: closed in $((SECONDS - start))s"
+}
+
+close_apps() {
+  local entry label
+  local -a comms
+  for entry in "${APPS[@]}"; do
+    label=${entry%%:*}
+    IFS=, read -r -a comms <<< "${entry#*:}"
+    close_app "$label" "$APP_TIMEOUT" "${comms[@]}" || return 1
+  done
+}
+
+stop_unit() {
+  local unit=$1 start=$SECONDS state rc
+  if ! state=$(timeout "$SERVICE_TIMEOUT" systemctl --user show "$unit" -p ActiveState --value); then
+    log "service $unit: could not query state"
+    return 1
+  fi
+  if [[ "$state" == inactive || "$state" == failed ]]; then
+    log "service $unit: already $state"
+    return 0
+  fi
+  if timeout "$SERVICE_TIMEOUT" systemctl --user stop "$unit"; then
+    log "service $unit: stopped in $((SECONDS - start))s"
+    return 0
+  else
+    rc=$?
+  fi
+  log "service $unit: stop failed (exit $rc, timeout ${SERVICE_TIMEOUT}s)"
+  return 1
+}
+
+shutdown_session() {
+  # Stop the launcher first, so it cannot reopen an app we just closed.
+  stop_unit desktop-startup.service &&
+    detach_tmux &&
+    close_app steam "$STEAM_TIMEOUT" steam steamwebhelper &&
+    close_apps || return 1
+
+  local unit
+  for unit in "${SERVICES[@]}"; do
+    stop_unit "$unit" || return 1
+  done
+}
+
+mkdir -p "$state_dir"
+exec 200>"$lock_file" 201>"$transition_lock"
+
+# Serialize publication, cancellation, and expiry of the countdown. The run
+# lock stays held through shutdown so a later press cannot start a new run.
+flock 201
+if ! flock -n 200; then
+  [[ -f "$phase_file" ]] && read -r phase < "$phase_file" || exit 0
+  countdown_clock
+  if [[ "$phase" =~ ^[0-9]+$ ]] && (( now_cs < phase )); then
+    printf 'cancelled\n' > "$phase_file"
+    close_countdown_notification
+    log "cancelled by a second power press"
+    flock -u 201
+    notify_cancel
+  fi
+  exit 0
+fi
+
+rm -f "$phase_file" "$notify_id_file"
+notify_countdown "Shutting down in ${COUNTDOWN}s. Press the power button again to cancel." || exit 1
+read -r deadline < "$phase_file"
+log "countdown started (${COUNTDOWN}s)"
+flock -u 201
+while (( now_cs < deadline )); do
+  sleep 0.2
+  if read -r phase < "$phase_file" && [[ "$phase" == cancelled ]]; then
+    exit 0
+  fi
+  countdown_clock
+done
+
+flock 201
+read -r phase < "$phase_file"
+[[ "$phase" != cancelled ]] || exit 0
+printf 'shutdown\n' > "$phase_file"
+close_countdown_notification
+flock -u 201
+
+log "exit sequence started"
+if ! shutdown_session; then
+  log "poweroff: aborted because a required step failed"
+  notify_critical "Power-off aborted. See: journalctl -t graceful-poweroff"
+  exit 1
+fi
+
+log "poweroff: requested"
+if ! systemctl poweroff --no-block; then
+  log "poweroff: failed"
+  notify_critical "Could not start power-off. Run: systemctl poweroff"
+  exit 1
+fi

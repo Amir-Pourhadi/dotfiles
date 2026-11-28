@@ -18,7 +18,7 @@ Maintain Dunst as the notification daemon for the Sway desktop.
 ## Before Changing Configuration
 
 1. Read `PROJECT.md` for the current architecture.
-2. Inspect `dunstrc` and the relevant helper scripts.
+2. Inspect `dunstrc.tmpl` and the relevant helper scripts.
 3. Check related Fuzzel and Sway integrations when necessary.
 4. Verify dependencies before introducing new commands.
 5. Validate configuration and test affected behavior.
