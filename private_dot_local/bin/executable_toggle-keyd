@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
+action=start
+message=Enabled
 if systemctl is-active --quiet keyd; then
-  sudo systemctl stop keyd
-  notify-send "keyd" "Disabled"
+  action=stop
+  message=Disabled
+fi
+
+if sudo systemctl "$action" keyd; then
+  notify-send "keyd" "$message"
 else
-  sudo systemctl start keyd
-  notify-send "keyd" "Enabled"
+  notify-send "keyd" "Could not $action keyd"
+  exit 1
 fi

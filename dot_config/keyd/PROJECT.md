@@ -7,7 +7,7 @@ System-wide keyboard remapping managed by keyd on Fedora.
 ## Configuration
 
 - `default.conf`: Main keyd configuration.
-- `/etc/keyd/default.conf`: Symlink to `~/.config/keyd/default.conf`.
+- `/etc/keyd/default.conf`: System configuration; install a root-owned copy.
 
 The configuration uses `[ids] *` to apply mappings to recognized keyboards, including the built-in keyboard and external keyboards connected through different interfaces.
 
@@ -17,6 +17,7 @@ The configuration uses `[ids] *` to apply mappings to recognized keyboards, incl
 |---|---|
 | Caps Lock | Tap: Escape; hold: Control |
 | F + J | Alt + Space |
+| D + K | Ctrl + X |
 
 The Caps Lock mapping uses `overloadt(control, esc, 175)`.
 The global `overload_tap_timeout` is 250 ms.
@@ -64,6 +65,6 @@ Emergency panic sequence:
 ## Maintenance
 
 - Preserve wildcard keyboard matching unless there is a specific reason to restrict devices.
-- Keep the `/etc/keyd/default.conf` symlink pointing to the live configuration.
+- Update the root-owned system copy after changing the source.
 - Validate configuration before reloading the daemon.
 - Preserve existing mappings unless changes are explicitly requested.

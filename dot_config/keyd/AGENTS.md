@@ -9,7 +9,7 @@ This directory manages the keyd configuration through chezmoi.
 - Preserve existing keyboard mappings unless explicitly requested.
 - Keep `[ids] *` so built-in and external keyboards are supported.
 - Do not replace wildcard matching with a fixed device ID without discussing connection types.
-- Preserve the existing `/etc/keyd/default.conf` symlink integration.
+- Install system configuration as a root-owned copy at `/etc/keyd/default.conf`.
 - Keep the `toggle-keyd` script behavior unchanged unless explicitly requested.
 - Avoid unnecessary layers, macros, or abstractions.
 - Do not change live configuration during project review.
