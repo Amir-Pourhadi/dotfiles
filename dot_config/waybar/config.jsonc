@@ -3,8 +3,8 @@
   "position": "top",
   "height": 32,
   "modules-left": [
-    "sway/workspaces",
-    "sway/mode"
+    "custom/sway-mode",
+    "sway/workspaces"
   ],
   "modules-center": [
     "sway/window"
@@ -17,48 +17,51 @@
     "persistent-workspaces": {
       "1: Web": {},
       "2: Terminal": {},
-      "3: Code": {},
-      "4: Files": {},
-      "5: Chat": {},
-      "6: Media": {},
-      "7: Games": {},
-      "8: Tools": {},
-      "9: Scratch": {}
+      "3: Files": {},
+      "4: Chat": {},
+      "5: Media": {},
+      "6: Games": {},
+      "7: Tools": {}
     },
     "format": "{icon}",
     "disable-scroll": true,
     "format-icons": {
       "1: Web": "",
       "2: Terminal": "",
-      "3: Code": "󰨞",
-      "4: Files": "",
-      "5: Chat": "",
-      "6: Media": "",
-      "7: Games": "",
-      "8: Tools": "󱁤",
-      "9: Scratch": "󰎞"
+      "3: Files": "",
+      "4: Chat": "",
+      "5: Media": "",
+      "6: Games": "",
+      "7: Tools": "󱁤",
+      "8: Scratch": "󰎞"
     }
   },
+  "custom/sway-mode": {
+    "exec": "exec \"$HOME/.local/bin/waybar-sway-mode\"",
+    "return-type": "json",
+    "align": 0.0,
+    "max-length": 9,
+    "tooltip": false,
+    "restart-interval": 2
+  },
   "sway/window": {
-    "max-length": 100,
+    "max-length": 80,
     "separate-outputs": false,
     "empty-text": ""
   },
   "clock": {
-    "format": "{:%H:%M}",
+    "interval": 1,
+    "format": "{:%H:%M:%S}",
     "tooltip-format": "{:%A, %B %d, %Y}"
   },
   "tray": {
     "icon-size": 24,
-    "spacing": 8,
-    "icons": {
-      "KeePassXC": "keepassxc"
-    },
+    "spacing": 12,
     "orders": {
       "nm-applet": 40,
       "blueman": 30,
-      "KeePassXC": 20,
-      "Steam": 10,
+      "Steam": 20,
+      "Telegram": 10,
       "Throne": -100
     }
   }

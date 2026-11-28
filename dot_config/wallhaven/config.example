@@ -1,0 +1,5 @@
+# Copy to ~/.config/wallhaven/config and fill in your own API key.
+API_KEY=''
+MIN_RESOLUTION=1920x1080
+SORTING=random
+CATEGORIES=('nature' 'landscape')

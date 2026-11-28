@@ -1,19 +1,48 @@
 #!/usr/bin/env bash
 
-set -eu
+set -euo pipefail
 
 env_file="$HOME/.config/wallhaven/env"
-
-awww clear "000000"
-
-if grep -q '^NSFW=true$' "$env_file"; then
-  sed -i 's/^NSFW=true$/NSFW=false/' "$env_file"
-  state="disabled"
-else
-  sed -i 's/^NSFW=false$/NSFW=true/' "$env_file"
-  state="enabled"
+if [[ ! -f "$env_file" ]]; then
+  notify-send "Wallpaper" "Wallhaven settings are missing."
+  exit 1
 fi
 
-systemctl --user restart wallpaper.service
+exec 9>"${env_file}.lock"
+flock 9
 
-notify-send "Wallpaper" "NSFW $state"
+unit=wallpaper.service
+before=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit") || before=
+
+mapfile -t settings < <(sed -n 's/^NSFW=//p' "$env_file")
+case "${#settings[@]}:${settings[0]-}" in
+  0:|1:false) new_value=true; state=enabled ;;
+  1:true) new_value=false; state=disabled ;;
+  *)
+    notify-send "Wallpaper" "Expected at most one NSFW setting, set to true or false."
+    exit 1
+    ;;
+esac
+
+temp_file=$(mktemp "${env_file}.XXXXXXXX")
+trap 'rm -f -- "$temp_file"' EXIT
+sed '/^NSFW=/d' "$env_file" > "$temp_file"
+printf 'NSFW=%s\n' "$new_value" >> "$temp_file"
+mv -fT -- "$temp_file" "$env_file"
+
+if [[ "$new_value" == false ]]; then
+  awww clear "000000" || true
+fi
+
+# A skipped ExecCondition can still make the start job succeed. Check that
+# this invocation actually reached ExecStart, as well as the unit's result.
+if systemctl --user restart "$unit" &&
+  [[ -n "$before" ]] &&
+  after=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit") &&
+  [[ "$after" =~ ^[0-9]+$ ]] && (( after > 0 )) && [[ "$after" != "$before" ]] &&
+  [[ $(systemctl --user show -p Result --value "$unit") == success ]]; then
+  notify-send "Wallpaper" "NSFW $state"
+else
+  notify-send "Wallpaper" "NSFW $state; wallpaper refresh did not complete."
+  exit 1
+fi

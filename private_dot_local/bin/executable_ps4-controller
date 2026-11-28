@@ -1,0 +1,640 @@
+#!/usr/bin/env python3
+"""
+ps4-controller — DualShock 4 -> Sway/Wayland input daemon
+
+Everything below is gated behind holding Start (the PS/Home button,
+which reports as BTN_MODE — that's what we tested against). Nothing
+here interferes with normal gameplay, because:
+
+  - the main controller device is read, never grabbed exclusively, so
+    a game/Steam always receives the raw, unmodified input regardless
+    of what this daemon does with it
+  - every action below requires Start held down at the same time,
+    which nothing does naturally mid-game
+
+    Start + L2            -> workspace "1: Web"
+    Start + R2            -> workspace "8: Scratch"
+    Start + D-pad Left     -> previous Sway workspace
+    Start + D-pad Right    -> next Sway workspace
+    Start + D-pad Up       -> K   (Vimium: next tab)
+    Start + D-pad Down     -> J   (Vimium: prev tab)
+    Start + Triangle       -> scroll up a few lines
+    Start + Circle         -> scroll down a few lines
+    Start + Square         -> right click
+    Start + Cross          -> left click
+    Start + left stick     -> mouse movement
+    Start + right stick    -> mouse movement (identical to the left stick;
+                               either one works, and using both at once
+                               just adds together, clamped to the same
+                               top speed as a single stick)
+    (L1 / R1 are intentionally unbound -- free for future use)
+
+  Touchpad drag              -> grabbed exclusively, ignored entirely
+                                 (no longer moves the system cursor)
+  Touchpad left-half click    -> Share   (virtual gamepad button)
+  Touchpad right-half click   -> Options (virtual gamepad button)
+
+The physical Share/Options buttons keep working normally through the
+controller's own device — the touchpad clicks just mirror those two
+buttons for convenience, via a small dedicated virtual gamepad.
+
+Note: if a game's camera/cursor drifts when you press the touchpad,
+that's Steam Input reading the touchpad directly over raw HID for its
+own controller layout — completely separate from this script, and not
+something an evdev-level grab() can block. Fix it in Steam's controller
+configuration for that game (set the Trackpad component to "None").
+
+Requires:
+    sudo dnf install python3-evdev wtype
+
+Both the controller and the touchpad are located by device name every
+time they're needed (not a fixed /dev/input/eventN, which Bluetooth
+reshuffles on every reconnect). Each has its own thread that logs and
+waits for reconnection if it ever drops off, and any unexpected error
+inside a thread is logged with a full traceback and retried rather than
+silently killing that thread.
+
+Logs go to stdout, which under systemd lands in the journal -- view
+them with:
+    journalctl --user -u ps4-controller -f
+"""
+
+import logging
+import os
+import subprocess
+import sys
+import threading
+import time
+
+import evdev
+from evdev import UInput, ecodes
+
+# ----- Configuration -----
+
+# Device names are matched with str.endswith() rather than an exact
+# comparison, because the vendor prefix Linux reports ("Sony Interactive
+# Entertainment ", or nothing at all) isn't stable — it can differ between
+# boots or reconnects on the very same controller.
+CONTROLLER_NAME = "Wireless Controller"
+TOUCHPAD_NAME = "Wireless Controller Touchpad"
+
+# Sway workspace names, exactly as they appear in your Sway config.
+WORKSPACE_WEB = "1: Web"
+WORKSPACE_SCRATCH = "8: Scratch"
+
+TICK = 1 / 60.0            # mouse-movement update rate, in seconds
+STICK_DEADZONE = 0.12      # fraction of half-range ignored around center
+MOUSE_MAX_SPEED = 22       # cursor pixels per tick at full stick deflection
+SCROLL_LINES = 4           # lines scrolled per Start+Triangle/Circle tap (3-5 feels right)
+CLICK_PRESS_DELAY = 0.03   # seconds a synthesized click/tap is held down before releasing
+RETRY_DELAY = 2            # seconds to wait before retrying a thread after an unexpected crash
+
+
+# ----- Logging -----
+#
+# Actions log at INFO. Set PS4_LOG_LEVEL=DEBUG for buttons, D-pad changes,
+# and axis ranges. Colors are enabled only in a terminal.
+#
+# Deliberately NOT logged at any level: continuous stick axis values.
+# Those arrive dozens of times a second while a stick is deflected and
+# would drown out everything else; mouse-mode on/off transitions are
+# logged instead, which is what you'd actually want to see.
+
+CONSOLE_LEVEL = os.environ.get("PS4_LOG_LEVEL", "INFO").upper()
+
+# Color per field rather than the whole line, so a scan down the terminal
+# reads by shape (time is always dim, the level always jumps out, etc.)
+# instead of every line being a single flat color block.
+_TIME_COLOR = "\033[2;37m"      # dim gray
+_THREAD_COLOR = "\033[0;35m"    # magenta
+_RESET = "\033[0m"
+_LEVEL_COLORS = {
+  logging.DEBUG: "\033[2;37m",     # dim gray
+  logging.INFO: "\033[1;36m",      # bright cyan
+  logging.WARNING: "\033[1;33m",   # bright yellow
+  logging.ERROR: "\033[1;31m",     # bright red
+  logging.CRITICAL: "\033[1;41;37m",  # white on red
+}
+
+
+class PrettyFormatter(logging.Formatter):
+  """Colors each field independently when writing to a real terminal;
+  falls back to identical plain text otherwise, so piping to a file or a
+  non-color terminal never shows raw escape-code garbage."""
+
+  def __init__(self, use_color):
+    super().__init__(datefmt="%H:%M:%S")
+    self.use_color = use_color
+
+  def format(self, record):
+    ts = self.formatTime(record, self.datefmt)
+    level = record.levelname
+    thread = record.threadName
+    message = record.getMessage()
+
+    if self.use_color:
+      level_color = _LEVEL_COLORS.get(record.levelno, "")
+      ts = f"{_TIME_COLOR}{ts}{_RESET}"
+      level = f"{level_color}{level:<8}{_RESET}"
+      thread = f"{_THREAD_COLOR}{thread:<10}{_RESET}"
+    else:
+      level = f"{level:<8}"
+      thread = f"{thread:<10}"
+
+    line = f"{ts}  {level} {thread} {message}"
+    if record.exc_info:
+      line += "\n" + self.formatException(record.exc_info)
+    return line
+
+
+def setup_logging():
+  logger = logging.getLogger("ps4-controller")
+  logger.setLevel(logging.DEBUG)
+  logger.propagate = False
+
+  console = logging.StreamHandler(sys.stdout)
+  console.setLevel(getattr(logging, CONSOLE_LEVEL, logging.INFO))
+  console.setFormatter(PrettyFormatter(use_color=sys.stdout.isatty()))
+  logger.addHandler(console)
+
+  return logger
+
+
+log = setup_logging()
+
+
+# ----- Device Helpers -----
+
+def find_device(name_suffix):
+  """Block until a device whose name ends with `name_suffix` shows up.
+
+  Using endswith() rather than an exact match means a vendor prefix like
+  "Sony Interactive Entertainment " doesn't break detection. It's still
+  precise: "...Wireless Controller Touchpad" does NOT match the plain
+  "Wireless Controller" suffix, since the string has to end with exactly
+  that suffix — so the main controller, the touchpad, and the motion-
+  sensor sub-device never get confused for one another.
+
+  Logs a single message per connection attempt so a permanently missing
+  device doesn't fail totally silently and leave you guessing.
+  """
+  already_logged = False
+  while True:
+    for path in evdev.list_devices():
+      try:
+        dev = evdev.InputDevice(path)
+      except OSError as e:
+        log.debug("could not open %s while scanning: %s", path, e)
+        continue  # device disappeared between listing and opening it
+      if dev.name.endswith(name_suffix):
+        return dev
+
+    if not already_logged:
+      log.info("waiting for a device ending with %r...", name_suffix)
+      already_logged = True
+    time.sleep(1)
+
+
+def axis_range(device, code):
+  """Return (min, max) for an absolute axis, read straight from the device
+  itself rather than hardcoded — so this keeps working even if a future
+  firmware/driver update reports different raw ranges."""
+  info = device.absinfo(code)
+  return info.min, info.max
+
+
+def normalize(value, lo, hi):
+  """Map a raw axis value in [lo, hi] to a centered float in [-1.0, 1.0]."""
+  center = (lo + hi) / 2
+  half = (hi - lo) / 2 or 1  # avoid a divide-by-zero on a degenerate range
+  return max(-1.0, min(1.0, (value - center) / half))
+
+
+def apply_deadzone(n):
+  """Zero out tiny stick drift near center, then rescale so movement still
+  starts smoothly right at the deadzone edge instead of jumping."""
+  if abs(n) < STICK_DEADZONE:
+    return 0.0
+  sign = 1 if n > 0 else -1
+  return sign * (abs(n) - STICK_DEADZONE) / (1 - STICK_DEADZONE)
+
+
+def switch_workspace(name):
+  log.info("swaymsg workspace %s", name)
+  result = subprocess.run(
+    ["swaymsg", "workspace", name], capture_output=True, text=True
+  )
+  if result.returncode != 0:
+    log.warning("swaymsg failed (%s): %s", result.returncode, result.stderr.strip())
+
+
+def send_key(letter):
+  log.info("wtype %s", letter)
+  result = subprocess.run(["wtype", letter], capture_output=True, text=True)
+  if result.returncode != 0:
+    log.warning("wtype failed (%s): %s", result.returncode, result.stderr.strip())
+
+
+def run_forever(body):
+  """Run `body()` in a loop, logging and retrying on any unexpected
+  exception instead of letting the thread die silently. OSError (device
+  disconnects) is handled separately inside each body function since
+  those are expected and routine, not actual bugs."""
+  while True:
+    try:
+      body()
+    except Exception:
+      log.exception("crashed unexpectedly, retrying in %ss", RETRY_DELAY)
+      time.sleep(RETRY_DELAY)
+
+
+# ----- Virtual Output Devices -----
+#
+# These are what actually let us inject input back into the system: a
+# virtual mouse for cursor/scroll/click, and a tiny virtual gamepad whose
+# only job is to mirror Share/Options when the touchpad is clicked.
+
+mouse = UInput(
+  {
+    ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL],
+    ecodes.EV_KEY: [ecodes.BTN_LEFT, ecodes.BTN_RIGHT],
+  },
+  name="ps4-controller-mouse",
+)
+
+gamepad_buttons = UInput(
+  {
+    ecodes.EV_KEY: [ecodes.BTN_SELECT, ecodes.BTN_START],
+  },
+  name="ps4-controller-touchpad-buttons",
+)
+
+
+def tap(device, code):
+  """Press, hold briefly, then release. Works for either uinput device
+  above, since both only need EV_KEY press/release semantics."""
+  device.write(ecodes.EV_KEY, code, 1)
+  device.syn()
+  time.sleep(CLICK_PRESS_DELAY)
+  device.write(ecodes.EV_KEY, code, 0)
+  device.syn()
+
+
+def scroll(lines):
+  """Positive = scroll up, negative = scroll down (the standard REL_WHEEL
+  convention). If this ever feels backwards on your system, flip the sign
+  right here rather than hunting through the combo logic below."""
+  mouse.write(ecodes.EV_REL, ecodes.REL_WHEEL, lines)
+  mouse.syn()
+
+
+# ----- Shared State -----
+#
+# The controller thread writes into this dict as raw events arrive; the
+# mouse-movement thread reads from it on its own timer. A plain Lock is
+# enough here — nothing below is expensive or contended enough to need
+# anything fancier.
+
+state = {
+  "start": False,
+  "l2": False,
+  "r2": False,
+  "circle": False,
+  "triangle": False,
+  "square": False,
+  "cross": False,
+  "dpad_x": 0,
+  "dpad_y": 0,
+  "lstick_x": 0.0,  # normalized -1..1, deadzone already applied
+  "lstick_y": 0.0,
+  "rstick_x": 0.0,
+  "rstick_y": 0.0,
+}
+state_lock = threading.Lock()
+mouse_mode = threading.Condition(state_lock)
+
+# Tracks whether each Start-combo is "armed" so it fires exactly once per
+# press instead of repeating every single event while held down (this is
+# what makes the combos edge-triggered rather than level-triggered).
+combo_armed = {
+  "l2": True, "r2": True,
+  "dpad_left": True, "dpad_right": True, "dpad_up": True, "dpad_down": True,
+  "circle": True, "triangle": True, "square": True, "cross": True,
+}
+
+
+def reset_state():
+  with state_lock:
+    state["start"] = state["l2"] = state["r2"] = False
+    state["circle"] = state["triangle"] = False
+    state["square"] = state["cross"] = False
+    state["dpad_x"] = state["dpad_y"] = 0
+    state["lstick_x"] = state["lstick_y"] = 0.0
+    state["rstick_x"] = state["rstick_y"] = 0.0
+
+
+# ----- Controller Thread -----
+
+# Maps a button's evdev code to (state key, human label) -- used both for
+# updating state and for producing readable DEBUG log lines below, instead
+# of repeating an if/elif per button for every button we care about.
+BUTTON_CODES = {
+  ecodes.BTN_MODE: ("start", "Start"),
+  ecodes.BTN_TR2: ("r2", "R2"),
+  ecodes.BTN_TL2: ("l2", "L2"),
+  ecodes.BTN_EAST: ("circle", "Circle"),
+  ecodes.BTN_NORTH: ("triangle", "Triangle"),
+  ecodes.BTN_WEST: ("square", "Square"),
+  ecodes.BTN_SOUTH: ("cross", "Cross"),
+}
+
+DPAD_X_NAMES = {-1: "Left", 0: "released", 1: "Right"}
+DPAD_Y_NAMES = {-1: "Up", 0: "released", 1: "Down"}
+
+
+def controller_body():
+  dev = find_device(CONTROLLER_NAME)
+  log.info("controller connected: %s (%s)", dev.path, dev.name)
+
+  lx_lo, lx_hi = axis_range(dev, ecodes.ABS_X)
+  ly_lo, ly_hi = axis_range(dev, ecodes.ABS_Y)
+  log.debug("left stick range: X=[%s,%s] Y=[%s,%s]", lx_lo, lx_hi, ly_lo, ly_hi)
+  try:
+    rx_lo, rx_hi = axis_range(dev, ecodes.ABS_RX)
+    ry_lo, ry_hi = axis_range(dev, ecodes.ABS_RY)
+    log.debug("right stick range: X=[%s,%s] Y=[%s,%s]", rx_lo, rx_hi, ry_lo, ry_hi)
+  except Exception as e:
+    # fall back to the left stick's range if the right stick doesn't
+    # report one for some reason -- keeps this from crashing outright
+    log.warning("no right-stick axis range reported (%s), reusing left stick's", e)
+    rx_lo, rx_hi, ry_lo, ry_hi = lx_lo, lx_hi, ly_lo, ly_hi
+
+  try:
+    for event in dev.read_loop():
+
+      # ----- Buttons -----
+      if event.type == ecodes.EV_KEY:
+        mapped = BUTTON_CODES.get(event.code)
+        if not mapped:
+          continue
+        key, label = mapped
+        pressed = event.value == 1
+        with state_lock:
+          state[key] = pressed
+          if key == "start" and pressed:
+            mouse_mode.notify()
+        log.debug("%s %s", label, "pressed" if pressed else "released")
+
+      # ----- D-pad And Both Sticks -----
+      elif event.type == ecodes.EV_ABS:
+        if event.code == ecodes.ABS_HAT0X:
+          with state_lock:
+            state["dpad_x"] = event.value
+          log.debug("D-pad X -> %s", DPAD_X_NAMES.get(event.value, event.value))
+        elif event.code == ecodes.ABS_HAT0Y:
+          with state_lock:
+            state["dpad_y"] = event.value
+          log.debug("D-pad Y -> %s", DPAD_Y_NAMES.get(event.value, event.value))
+        elif event.code == ecodes.ABS_X:
+          n = apply_deadzone(normalize(event.value, lx_lo, lx_hi))
+          with state_lock:
+            state["lstick_x"] = n
+          continue
+        elif event.code == ecodes.ABS_Y:
+          n = apply_deadzone(normalize(event.value, ly_lo, ly_hi))
+          with state_lock:
+            state["lstick_y"] = n
+          continue
+        elif event.code == ecodes.ABS_RX:
+          n = apply_deadzone(normalize(event.value, rx_lo, rx_hi))
+          with state_lock:
+            state["rstick_x"] = n
+          continue
+        elif event.code == ecodes.ABS_RY:
+          n = apply_deadzone(normalize(event.value, ry_lo, ry_hi))
+          with state_lock:
+            state["rstick_y"] = n
+          continue
+        else:
+          continue
+      else:
+        continue
+
+      # ----- Edge-triggered Start-modifier Combos -----
+      # Either the modifier or the action button/D-pad can change a combo.
+      # Stick and synchronization events cannot, so they skip this work.
+      with state_lock:
+        s = dict(state)
+
+      if s["start"] and s["l2"]:
+        if combo_armed["l2"]:
+          log.info("Start+L2 -> workspace %r", WORKSPACE_WEB)
+          switch_workspace(WORKSPACE_WEB)
+          combo_armed["l2"] = False
+      else:
+        combo_armed["l2"] = True
+
+      if s["start"] and s["r2"]:
+        if combo_armed["r2"]:
+          log.info("Start+R2 -> workspace %r", WORKSPACE_SCRATCH)
+          switch_workspace(WORKSPACE_SCRATCH)
+          combo_armed["r2"] = False
+      else:
+        combo_armed["r2"] = True
+
+      if s["start"] and s["dpad_x"] == 1:
+        if combo_armed["dpad_right"]:
+          log.info("Start+D-pad Right -> next workspace")
+          switch_workspace("next")
+          combo_armed["dpad_right"] = False
+      else:
+        combo_armed["dpad_right"] = True
+
+      if s["start"] and s["dpad_x"] == -1:
+        if combo_armed["dpad_left"]:
+          log.info("Start+D-pad Left -> previous workspace")
+          switch_workspace("prev")
+          combo_armed["dpad_left"] = False
+      else:
+        combo_armed["dpad_left"] = True
+
+      if s["start"] and s["dpad_y"] == -1:
+        if combo_armed["dpad_up"]:
+          log.info("Start+D-pad Up -> K")
+          send_key("K")
+          combo_armed["dpad_up"] = False
+      else:
+        combo_armed["dpad_up"] = True
+
+      if s["start"] and s["dpad_y"] == 1:
+        if combo_armed["dpad_down"]:
+          log.info("Start+D-pad Down -> J")
+          send_key("J")
+          combo_armed["dpad_down"] = False
+      else:
+        combo_armed["dpad_down"] = True
+
+      if s["start"] and s["triangle"]:
+        if combo_armed["triangle"]:
+          log.info("Start+Triangle -> scroll up %s", SCROLL_LINES)
+          scroll(SCROLL_LINES)
+          combo_armed["triangle"] = False
+      else:
+        combo_armed["triangle"] = True
+
+      if s["start"] and s["circle"]:
+        if combo_armed["circle"]:
+          log.info("Start+Circle -> scroll down %s", SCROLL_LINES)
+          scroll(-SCROLL_LINES)
+          combo_armed["circle"] = False
+      else:
+        combo_armed["circle"] = True
+
+      if s["start"] and s["square"]:
+        if combo_armed["square"]:
+          log.info("Start+Square -> right click")
+          tap(mouse, ecodes.BTN_RIGHT)
+          combo_armed["square"] = False
+      else:
+        combo_armed["square"] = True
+
+      if s["start"] and s["cross"]:
+        if combo_armed["cross"]:
+          log.info("Start+Cross -> left click")
+          tap(mouse, ecodes.BTN_LEFT)
+          combo_armed["cross"] = False
+      else:
+        combo_armed["cross"] = True
+
+  except OSError as e:
+    log.warning("controller disconnected (%s), waiting to reconnect...", e)
+  finally:
+    reset_state()
+    for combo in combo_armed:
+      combo_armed[combo] = True
+    dev.close()
+
+
+# ----- Mouse Movement Thread -----
+
+# Sample the sticks at a fixed rate so cursor speed is independent of the
+# controller's event rate. Wait for Start while mouse mode is inactive.
+
+def mouse_movement_body():
+  mouse_mode_was_on = False
+
+  while True:
+    time.sleep(TICK)
+
+    with mouse_mode:
+      if mouse_mode_was_on and not state["start"]:
+        log.info("mouse mode off")
+        mouse_mode_was_on = False
+      mouse_mode.wait_for(lambda: state["start"])
+      lx, ly = state["lstick_x"], state["lstick_y"]
+      rx, ry = state["rstick_x"], state["rstick_y"]
+
+    if not mouse_mode_was_on:
+      log.info("mouse mode ON (Start held)")
+      mouse_mode_was_on = True
+
+    # Both sticks drive the same cursor. Add them together, then clamp to
+    # [-1, 1] before scaling -- so using either stick alone gives the full
+    # speed, and using both at once doesn't fling the cursor at double speed.
+    x = max(-1.0, min(1.0, lx + rx))
+    y = max(-1.0, min(1.0, ly + ry))
+
+    if x or y:
+      dx = round(x * MOUSE_MAX_SPEED)
+      dy = round(y * MOUSE_MAX_SPEED)
+      if dx:
+        mouse.write(ecodes.EV_REL, ecodes.REL_X, dx)
+      if dy:
+        mouse.write(ecodes.EV_REL, ecodes.REL_Y, dy)
+      if dx or dy:
+        mouse.syn()
+
+
+# ----- Touchpad Thread -----
+
+def touchpad_body():
+  dev = find_device(TOUCHPAD_NAME)
+  log.info("touchpad connected: %s (%s)", dev.path, dev.name)
+
+  try:
+    # EVIOCGRAB: once grabbed, we're the *only* process that gets these
+    # events. Without this, libinput/Wayland would keep reading the same
+    # raw stream in parallel and moving the system cursor with it.
+    #
+    # Note this does NOT stop Steam Input, which typically reads the
+    # controller directly over raw HID for its own layouts, bypassing
+    # this kernel evdev device entirely -- if the touchpad still affects
+    # a game's camera, fix that in Steam's controller configuration
+    # instead (Trackpad component -> None), not here.
+    dev.grab()
+    log.info("touchpad grabbed exclusively -- no longer moves the system cursor")
+  except OSError as e:
+    log.warning(
+      "could not grab touchpad (%s); it will keep acting as a mouse until this is fixed",
+      e,
+    )
+
+  # Figure out the left/right click split from the device's own reported
+  # range rather than a hardcoded magic number, so this keeps working
+  # even if a future firmware update changes the coordinate range.
+  try:
+    x_lo, x_hi = axis_range(dev, ecodes.ABS_MT_POSITION_X)
+  except Exception:
+    x_lo, x_hi = axis_range(dev, ecodes.ABS_X)  # single-touch fallback
+  split = (x_lo + x_hi) / 2
+  log.info("touchpad X range %s-%s, click split at %.0f", x_lo, x_hi, split)
+
+  last_x = split  # assume center until we see a real touch
+
+  try:
+    for event in dev.read_loop():
+      if event.type == ecodes.EV_ABS and event.code in (
+        ecodes.ABS_MT_POSITION_X,
+        ecodes.ABS_X,
+      ):
+        # Deliberately not forwarding this anywhere -- just remembering
+        # the last X position so a click can tell which half it's on.
+        # This silence is what "disables" the touchpad as a mouse.
+        last_x = event.value
+
+      elif event.type == ecodes.EV_KEY and event.code == ecodes.BTN_LEFT:
+        if event.value == 1:  # react on press only, ignore the release
+          if last_x < split:
+            log.info("touchpad left -> Share")
+            tap(gamepad_buttons, ecodes.BTN_SELECT)
+          else:
+            log.info("touchpad right -> Options")
+            tap(gamepad_buttons, ecodes.BTN_START)
+
+  except OSError as e:
+    log.warning("touchpad disconnected (%s), waiting to reconnect...", e)
+
+
+# ----- Main -----
+
+if __name__ == "__main__":
+  log.info("ps4-controller starting")
+  log.info("  console log level : %s (set PS4_LOG_LEVEL=DEBUG for full detail)", CONSOLE_LEVEL)
+  log.info("  workspaces        : L2=%r  R2=%r", WORKSPACE_WEB, WORKSPACE_SCRATCH)
+  log.info("  scroll amount     : %s lines per tap", SCROLL_LINES)
+  log.info("  mouse speed       : %s px/tick @ %.0fHz", MOUSE_MAX_SPEED, 1 / TICK)
+
+  threads = [
+    threading.Thread(target=run_forever, args=(controller_body,), name="controller", daemon=True),
+    threading.Thread(target=run_forever, args=(mouse_movement_body,), name="mouse", daemon=True),
+    threading.Thread(target=run_forever, args=(touchpad_body,), name="touchpad", daemon=True),
+  ]
+  for t in threads:
+    t.start()
+
+  log.info("running -- Ctrl+C to stop")
+  try:
+    while True:
+      time.sleep(60)
+  except KeyboardInterrupt:
+    log.info("shutting down (Ctrl+C)")

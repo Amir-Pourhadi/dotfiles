@@ -1,0 +1,13 @@
+[Unit]
+Description=Move Steam game windows to the Scratch workspace
+PartOf=sway-session.target
+After=sway-session.target
+
+[Service]
+ExecStart=%h/.local/bin/game-workspace
+Restart=on-failure
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=sway-session.target

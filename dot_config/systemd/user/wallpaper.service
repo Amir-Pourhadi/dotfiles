@@ -1,14 +1,19 @@
 [Unit]
 Description=Download and apply wallpaper
-After=network-online.target
-Wants=network-online.target
+PartOf=sway-session.target
+Requisite=sway-session.target awww.service
+After=sway-session.target awww.service
+ConditionPathExists=%h/.config/wallhaven/config
+ConditionPathExists=%h/.config/wallhaven/env
 
 [Service]
 EnvironmentFile=%h/.config/wallhaven/env
 Type=oneshot
 
-# Skip the update when the proxy is unavailable.
+# Skip updates until awww and the proxy are reachable.
+ExecCondition=/usr/bin/awww query
 ExecCondition=/usr/bin/test -n "${PROXY}"
 ExecCondition=/usr/bin/curl --silent --show-error --fail --connect-timeout=3 --max-time=8 --proxy=${PROXY} --output=/dev/null https://wallhaven.cc/
 
 ExecStart=%h/.local/bin/update-wallpaper
+TimeoutStartSec=2min

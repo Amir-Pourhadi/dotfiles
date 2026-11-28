@@ -2,79 +2,91 @@
 
 set -euo pipefail
 
-# ─────────────────────────────────────────────────────────────
-# 🌐 Load configuration
-# ─────────────────────────────────────────────────────────────
-source "$HOME/.config/wallhaven/config"
-source "$HOME/.config/wallhaven/env"
+wallpaper_dir="$HOME/Pictures/Wallpapers"
+mkdir -p -- "$wallpaper_dir"
+# Serialize direct invocations as well as systemd starts. Read the setting
+# after locking so a queued update uses the current safe/NSFW choice.
+exec 9>"$wallpaper_dir/.update.lock"
+flock 9
 
-# ─────────────────────────────────────────────────────────────
-# 📁 Wallpaper storage setup
-# ─────────────────────────────────────────────────────────────
-WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
-mkdir -p "$WALLPAPER_DIR"
+config_dir="$HOME/.config/wallhaven"
+source "$config_dir/config"
+source "$config_dir/env"
 
-# ─────────────────────────────────────────────────────────────
-# 🔞 NSFW / SFW query selection
-# ─────────────────────────────────────────────────────────────
-QUERY=""
+: "${API_KEY:?Set API_KEY in the local Wallhaven configuration}"
+: "${PROXY:?Set PROXY in the local Wallhaven environment}"
 
-if $NSFW; then
-  JSON=$(curl --fail --silent --show-error --proxy "$PROXY" \
-    "https://wallhaven.cc/api/v1/search?apikey=${API_KEY}&sorting=${SORTING}&categories=001&purity=001&atleast=${MIN_RESOLUTION}")
+search_args=(
+  --data-urlencode 'apikey@-'
+  --data-urlencode "sorting=$SORTING"
+  --data-urlencode "atleast=$MIN_RESOLUTION"
+)
+if [[ ${NSFW:-false} == true ]]; then
+  search_args+=(--data-urlencode 'categories=001' --data-urlencode 'purity=001')
 else
-  QUERY="${CATEGORIES[RANDOM % ${#CATEGORIES[@]}]}"
-  QUERY="${QUERY// /+}"
-
-  JSON=$(curl --fail --silent --show-error --proxy "$PROXY" \
-    "https://wallhaven.cc/api/v1/search?apikey=${API_KEY}&sorting=${SORTING}&purity=100&categories=100&atleast=${MIN_RESOLUTION}&q=${QUERY}")
-fi
-
-# ─────────────────────────────────────────────────────────────
-# 🖼️ Extract random wallpaper URL
-# ─────────────────────────────────────────────────────────────
-URL=$(jq -r '.data[].path' <<< "$JSON" | shuf -n1)
-
-if [[ -z "$URL" || "$URL" == "null" ]]; then
-    echo "ERROR: No wallpapers found for query: $QUERY"
+  if ! [[ -v 'CATEGORIES[0]' ]]; then
+    printf 'No Wallhaven search categories configured.\n' >&2
     exit 1
+  fi
+  query="${CATEGORIES[RANDOM % ${#CATEGORIES[@]}]}"
+  search_args+=(--data-urlencode 'categories=100' --data-urlencode 'purity=100')
+  search_args+=(--data-urlencode "q=$query")
 fi
 
-# ─────────────────────────────────────────────────────────────
-# 💾 Download wallpaper safely
-# ─────────────────────────────────────────────────────────────
-FILE="$WALLPAPER_DIR/current"
-TMP_DIR=$(mktemp -d)
-TMP_FILE="$TMP_DIR/wallpaper"
-ERROR_LOG=$(mktemp)
-
-if aria2c \
-  -x 8 -s 8 \
-  --all-proxy="$PROXY" \
-  --summary-interval=0 \
-  -d "$TMP_DIR" \
-  -o "wallpaper" \
-  "$URL" 2> "$ERROR_LOG"
-then
-  rm -f "$ERROR_LOG"
-else
-  notify-send "Wallpaper ❌ Error" "$(tail -n 5 "$ERROR_LOG")"
-  rm -rf "$TMP_DIR" "$ERROR_LOG"
+# Read the API key from stdin so it is not shown in the curl command line.
+response=$(printf '%s' "$API_KEY" | curl --fail --silent --show-error \
+  --connect-timeout 5 --max-time 30 --proxy "$PROXY" \
+  --get "${search_args[@]}" 'https://wallhaven.cc/api/v1/search')
+url=$(jq -r '.data[]?.path | strings' <<< "$response" | shuf -n 1)
+if [[ -z "$url" ]]; then
+  printf 'No Wallhaven images matched the search.\n' >&2
   exit 1
 fi
 
-# ─────────────────────────────────────────────────────────────
-# 🧪 Validate download
-# ─────────────────────────────────────────────────────────────
-if [[ ! -s "$TMP_FILE" ]]; then
-  echo "ERROR: Download failed or empty file"
-  rm -rf "$TMP_DIR"
+current="$wallpaper_dir/current"
+
+# Stage on the same filesystem so replacing the current image is atomic.
+download_dir=$(mktemp -d "$wallpaper_dir/.download.XXXXXXXX")
+previous="$download_dir/previous"
+image="$download_dir/wallpaper"
+rollback=false
+
+cleanup() {
+  # A missing staged image means the rename completed, even if a signal
+  # arrived before awww had a chance to accept the new wallpaper.
+  if [[ "$rollback" == true && ! -e "$image" ]]; then
+    if [[ -e "$previous" || -L "$previous" ]]; then
+      if ! mv -fT -- "$previous" "$current"; then
+        printf 'Could not restore the previous wallpaper from %s.\n' "$previous" >&2
+        return 1
+      fi
+    else
+      rm -f -- "$current"
+    fi
+  fi
+  rm -rf -- "$download_dir"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if ! aria2c -x 8 -s 8 --max-tries=2 --timeout=20 --all-proxy="$PROXY" \
+    --summary-interval=0 -d "$download_dir" -o wallpaper "$url"; then
+  notify-send "Wallpaper" "Download failed. See journalctl --user -u wallpaper.service." || true
   exit 1
 fi
 
-mv "$TMP_FILE" "$WALLPAPER_DIR/current"
+if [[ ! -s "$image" || $(file -b --mime-type -- "$image") != image/* ]]; then
+  printf 'Wallhaven did not return a usable image.\n' >&2
+  exit 1
+fi
 
-# ─────────────────────────────────────────────────────────────
-# 🎨 Apply wallpaper with transition
-# ─────────────────────────────────────────────────────────────
-awww img "$FILE" --transition-type random --transition-duration 2
+if [[ -e "$current" || -L "$current" ]]; then
+  ln -- "$current" "$previous"
+fi
+
+# Keep the stable path for awww's cache so it can restore the image at login.
+rollback=true
+mv -fT -- "$image" "$current"
+awww img "$current" --transition-type random --transition-duration 2
+rollback=false

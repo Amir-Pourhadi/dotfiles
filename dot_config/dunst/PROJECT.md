@@ -14,6 +14,10 @@ Dunst is the notification daemon for the Fedora 45 Sway desktop.
 
 Dunst handles notification presentation, while a separate helper archives notifications for persistent history.
 
+During Sway login, `sway-session.target` starts Fedora's `dunst.service` after
+the session environment is imported. The packaged service stops with
+`graphical-session.target`.
+
 ## 2. Configuration
 
 The main configuration defines:

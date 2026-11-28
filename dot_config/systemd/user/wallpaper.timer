@@ -1,9 +1,12 @@
 [Unit]
 Description=Wallpaper update every 10 minutes
+# Avoid the default timers.target ordering: Sway owns this timer's lifecycle.
+DefaultDependencies=no
+PartOf=sway-session.target
+After=sway-session.target
+Conflicts=shutdown.target
+Before=shutdown.target
 
 [Timer]
-OnBootSec=1min
-OnUnitActiveSec=10min
-
-[Install]
-WantedBy=timers.target
+OnActiveSec=1min
+OnCalendar=*-*-* *:00/10:00

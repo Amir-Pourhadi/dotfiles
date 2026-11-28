@@ -17,7 +17,7 @@ Read `PROJECT.md` before making changes.
 
 The existing visual design is intentional.
 
-- Preserve all nine workspace icon glyphs exactly.
+- Preserve all eight workspace icon glyphs exactly.
 - Preserve individual workspace colors.
 - Do not introduce Catppuccin colors into Waybar without explicit approval.
 - Preserve the black translucent background.
@@ -27,7 +27,7 @@ Do not remove existing CSS selectors simply because their corresponding modules 
 
 ## Workspace Configuration
 
-- Keep all nine persistent workspaces.
+- Keep workspaces 1–7 persistent. Leave `8: Scratch` non-persistent.
 - Preserve their names and icon mappings.
 - Keep workspace mouse-wheel switching disabled.
 - Do not change workspace ordering or identifiers without checking Sway configuration.

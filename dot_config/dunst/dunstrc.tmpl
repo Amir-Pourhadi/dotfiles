@@ -84,7 +84,7 @@
     timeout = 0
 
 [notification_archive]
-    script = /home/amir/.local/bin/dunst-archive
+    script = "{{ .chezmoi.homeDir }}/.local/bin/dunst-archive"
 
 [experimental]
     pause_on_mouse_over = true

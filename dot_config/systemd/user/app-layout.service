@@ -1,0 +1,13 @@
+[Unit]
+Description=Remember the keyboard layout per application
+PartOf=sway-session.target
+After=sway-session.target
+
+[Service]
+ExecStart=%h/.local/bin/app-layout
+Restart=on-failure
+RestartSec=3
+Nice=10
+
+[Install]
+WantedBy=sway-session.target

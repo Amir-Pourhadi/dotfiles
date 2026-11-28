@@ -14,12 +14,12 @@ Priorities:
 
 ## Architecture
 
-The configuration consists of two files:
+The configuration consists of:
 
 - `config.jsonc`: Bar layout, modules, workspace definitions, and module options.
 - `style.css`: Colors, typography, spacing, transitions, and tooltips.
-
-No custom scripts or additional configuration layers are required.
+- `mode-help.css`: Shared mode colors and shortcut panel styling.
+- `~/.local/bin/waybar-sway-mode`: Reads Sway binding modes and displays shortcut help.
 
 ## Layout
 
@@ -27,25 +27,27 @@ The bar is positioned at the top of the screen.
 
 | Position | Modules |
 |---|---|
-| Left | `sway/workspaces`, `sway/mode` |
+| Left | `custom/sway-mode`, `sway/workspaces` |
 | Center | `sway/window` |
 | Right | `tray`, `clock` |
 
-Bar height: 32px.
+The flat 32px bar spans the full screen width with no outer margins.
 
 ## Workspaces
 
-Nine persistent Sway workspaces:
+Seven persistent Sway workspaces:
 
 1. Web
 2. Terminal
-3. Code
-4. Files
-5. Chat
-6. Media
-7. Games
-8. Tools
-9. Scratch
+3. Files
+4. Chat
+5. Media
+6. Games
+7. Tools
+
+`8: Scratch` has an icon mapping but is not persistent. Waybar shows it
+when it contains a window or when it is focused, and hides it when it is
+both empty and unfocused.
 
 Workspace labels and Nerd Font icons are explicitly mapped in `config.jsonc`.
 
@@ -57,30 +59,43 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 ### sway/workspaces
 
-- Persistent workspaces.
+- Persistent workspace buttons for workspaces 1–7.
 - Icon-only format.
+- Equal-width icon slots with the same 36px pitch as the tray.
 - Explicit workspace-to-icon mappings.
 - Mouse-wheel switching disabled.
 
 ### sway/window
 
-- Maximum title length: 60 characters.
+- Maximum title length: 80 characters.
 - Does not separate outputs.
 - Empty text when no window title is available.
 
 ### tray
 
-- Icon size: 20px.
-- Spacing: 8px.
+- Icon size: 24px.
+- Spacing: 12px.
 
 ### clock
 
-- 24-hour format (`HH:MM`).
+- 24-hour format with seconds (`HH:MM:SS`), refreshed once per second.
 - Full date displayed in the tooltip.
+- Pill matches the idle mode badge's dimensions and shape.
 
-### sway/mode
+### custom/sway-mode
 
-Displays the current Sway mode.
+Shows a blue Fedora badge at idle and replaces it with the active mode's icon
+and name. Each icon is centered on the idle Fedora icon, and all labels start
+at the same position. The fixed-width pill animates its color without moving
+the workspace buttons. After two seconds, the click-through panel
+expands from the pill's curved outline and fades in the shortcut rows.
+The badge and panel use Catppuccin Mocha, with a distinct accent for each mode.
+When Sway leaves or switches modes, the shortcuts fade and the panel folds back
+into the pill before the badge updates. Both animations follow GTK's animation
+setting. Escape still exits the mode, but it is omitted from the shortcut list.
+The helper reads the bindings directly from Sway's config at startup and
+after Sway reloads it, displaying `␣` for Space and workspace names without
+their numbers.
 
 ## Appearance
 
@@ -98,6 +113,7 @@ The current visual design is intentional. Do not replace colors or adjust typogr
 
 - Waybar
 - Sway
+- Python 3 with `python3-gobject`, `python3-cairo`, and `gtk-layer-shell` for mode help
 - Maple Mono NF
 - Inter
 - Nerd Font glyph support
@@ -106,13 +122,10 @@ Tray icons are supplied by applications and desktop applets, including NetworkMa
 
 ## Integration
 
-Waybar is started through Sway's autostart configuration.
+Fedora's packaged `waybar.service` is started by `sway-session.target`. Reload
+the configuration through its systemd unit:
 
-It is not managed by the Waybar systemd user service.
-
-Waybar supports configuration reload through `SIGUSR2` using its default reload action:
-
-    kill -SIGUSR2 "$(pgrep -x waybar)"
+    systemctl --user reload waybar.service
 
 ## Validation
 
@@ -120,7 +133,7 @@ Before deployment:
 
 1. Validate `config.jsonc` with `jq empty`.
 2. Compare source and live configuration files.
-3. Reload Waybar using `SIGUSR2`.
+3. Reload Waybar with `systemctl --user reload waybar.service`.
 4. Inspect Waybar logs for configuration errors.
 5. Confirm the configured bar dimensions.
 6. Verify workspace icons, colors, modules, and tray behavior.

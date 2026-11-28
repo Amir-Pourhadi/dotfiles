@@ -39,7 +39,7 @@ The main `config` includes every `.conf` file in `config.d/`.
 | `01-catppuccin-vars` | Catppuccin color definitions |
 | `10-input` | Keyboard layout and input settings |
 | `20-output` | Display and cursor settings |
-| `30-systemd-env` | Import session environment into systemd and D-Bus |
+| `30-systemd-env` | Load Fedora's systemd session hook |
 | `31-autostart` | Desktop startup commands |
 | `40-workspaces` | Workspace names and assignments |
 | `50-rules` | Application and window rules |
@@ -53,23 +53,37 @@ The main `config` includes every `.conf` file in `config.d/`.
 
 ## Workspaces
 
-Nine workspaces are configured:
+Eight workspaces are configured:
 
 1. Web
 2. Terminal
-3. Code
-4. Files
-5. Chat
-6. Media
-7. Games
-8. Tools
-9. Scratch
+3. Files
+4. Chat
+5. Media
+6. Games
+7. Tools
+8. Scratch
 
 Application assignments are maintained in `50-rules.conf`.
+Thunar always opens on Files. On the 1920-pixel internal display, the tiled
+Steam Friends List and KeePassXC are restored to their previous widths
+of 732 px and 753 px, respectively.
+
+Sway starts on `2: Terminal` using the output assignment in `40-workspaces.conf`.
+Waybar keeps workspaces 1–7 visible. `8: Scratch` is shown when focused or
+when it contains a window.
+
+The PS4 controller's Start + R2 shortcut and the Steam game workspace service
+both target `8: Scratch`. Their scripts are managed in `private_dot_local/bin/`;
+the game service can override the destination with `GAME_WS_NAME`.
 
 ## Keyboard Workflow
 
 The configuration uses `$mod` as its primary modifier and Vim-style `h/j/k/l` navigation.
+
+Alt+Shift switches between `us` and the custom `fawin` layout in
+`dot_config/xkb/symbols/fawin`. The `app-layout` service remembers the last
+layout used in each app for the duration of the Sway session.
 
 Custom modes are defined in `70-modes.conf`, including:
 
@@ -84,28 +98,49 @@ The Run mode integrates with Fuzzel and its scripts.
 
 ## Startup and Desktop Integration
 
+`30-systemd-env.conf` runs the session helper supplied by Fedora's `sway-systemd`
+package. The hook imports the Wayland and Sway environment into systemd and
+D-Bus before starting `sway-session.target`, and stops the target when Sway exits.
+The target drop-in in `dot_config/systemd/user/` starts Dunst, Waybar, awww,
+the wallpaper timer, the PS4 controller daemon, `app-layout.service`,
+`game-workspace.service`, and `desktop-startup.service`.
+The game service logs at info level and leaves games' fullscreen state
+unchanged.
+
+The desktop startup service waits up to 15 seconds for a NetworkManager
+connection and a powered Bluetooth adapter. It then starts Ghostty, Throne,
+Firefox, Telegram, Thunar, KeePassXC, and Steam in that order, waiting briefly
+for each window before continuing. It skips apps that already have a window.
+Ghostty attaches to `Fedora` through its own configuration. Steam is responsible
+for opening its Friends List.
+
+When migrating from the old setup, run
+`systemctl --user disable ps4-controller.service wallpaper.timer` before
+deploying to remove the old `default.target` and `timers.target` links. Reboot
+after deploying so the old session target is no longer active when Fedora's
+helper starts.
+
 `31-autostart.conf` handles desktop startup, including:
 
-- Waybar
 - NetworkManager applet
 - Blueman applet
-- `sway-session.target`
-- Dunst
-- PS4 controller service
-- swaybg
-- awww daemon
-- Dark color-scheme preference
 - Clipboard history collection
+
+GTK theme files are managed separately. The desktop-wide dark preference is
+saved once per user as described in `SETUP.md`.
 
 The PolicyKit agent is not explicitly started by this configuration.
 
-Systemd wallpaper units and wallpaper utility scripts are managed separately from the Sway configuration.
+awww restores its last wallpaper at login. The Utils-mode `n` binding and
+the session timer start the same `wallpaper.service`, so updates cannot overlap.
+The service uses the local Wallhaven settings described in `SETUP.md`.
 
 ## External Dependencies
 
 The configuration relies on:
 
 - Sway
+- Fedora's `sway-systemd` package
 - Fuzzel
 - Dunst
 - Waybar
@@ -113,7 +148,6 @@ The configuration relies on:
 - Thunar
 - NetworkManager applet
 - Blueman
-- swaybg
 - awww
 - wl-clipboard
 - cliphist
@@ -128,10 +162,10 @@ Some commands are provided by Fedora packages or other desktop components. Verif
 
 ## Validation
 
-Validate the complete configuration with:
+Validate the source configuration and integration with:
 
 ```bash
-sway -C -c ~/.config/sway/config
+python3 tools/check.py
 ```
 
 Review startup behavior and relevant systemd services after intentional changes.

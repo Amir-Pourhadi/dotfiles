@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+#
+# app-layout: remember the keyboard layout per application.
+#
+#   - Every app starts in the default layout (index 0 = first layout = English).
+#   - Switch layout (Alt+Shift) inside an app and that choice is remembered for
+#     that app, then restored whenever the app gets focus again.
+#   - Empty workspaces always use the default layout.
+#   - Memory only: restarting the service or rebooting forgets everything.
+#
+# It blocks on Sway's event stream, so there is no polling and no wakeups while
+# you idle or type. It runs a short query only when focus or layout changes.
+#
+# Settings (override with `systemctl --user edit app-layout`):
+#   APP_LAYOUT_DEFAULT  layout index for unknown apps   (default 0)
+#   APP_LAYOUT_DEBUG    0 quiet, 1 log every decision   (default 0)
+
+set -u
+
+DEFAULT_INDEX="${APP_LAYOUT_DEFAULT:-0}"
+DEBUG="${APP_LAYOUT_DEBUG:-0}"
+SETTLE_MS=300        # ignore layout events this long after we switched ourselves
+NO_APP="_none"       # key used when nothing is focused (empty workspace)
+
+# ----- Logging -----
+info()  { printf '[info]  %s\n' "$*" >&2; }
+warn()  { printf '[warn]  %s\n' "$*" >&2; }
+debug() { (( DEBUG >= 1 )) && printf '[debug] %s\n' "$*" >&2; return 0; }
+
+now_ms() { local t=$EPOCHREALTIME; printf '%s' $(( ${t/[.,]/} / 1000 )); }
+
+# ----- Startup -----
+for tool in swaymsg jq; do
+  command -v "$tool" >/dev/null 2>&1 || { warn "missing dependency: $tool"; exit 1; }
+done
+
+# At login the service can start before Sway's socket is ready.
+for attempt in $(seq 1 30); do
+  swaymsg -t get_version >/dev/null 2>&1 && break
+  sleep 1
+  (( attempt == 30 )) && { warn "cannot reach sway (SWAYSOCK=${SWAYSOCK:-unset})"; exit 1; }
+done
+
+# ----- State + Sway -----
+declare -A layouts=()   # app id -> layout index you chose there
+current=0               # layout index we believe is active
+app="$NO_APP"           # app that currently has focus
+ignore_until=0
+
+# Name of the focused app (app_id, or class for XWayland), or $NO_APP.
+focused_app() {
+  local name
+  name=$(swaymsg -t get_tree 2>/dev/null | jq -r '
+      [.. | objects | select(.focused? == true)] | first
+      | (.app_id // .window_properties.class // "")') || name=""
+  printf '%s' "${name:-$NO_APP}"
+}
+
+# Active layout index of the keyboards.
+read_layout() {
+  swaymsg -t get_inputs 2>/dev/null | jq -r '
+      [.[] | select(.type == "keyboard") | .xkb_active_layout_index] | first // 0'
+}
+
+# Switch every keyboard to a layout, and remember that we did it.
+set_layout() {
+  local target=$1
+  [[ $target == "$current" ]] && return 0
+  debug "switching to layout $target for \"$app\""
+  if ! swaymsg "input type:keyboard xkb_switch_layout $target" >/dev/null; then
+    warn "could not switch to layout $target"
+    return 1
+  fi
+
+  current=$target
+  # Sway emits a layout event for each keyboard after our own switch.
+  ignore_until=$(( $(now_ms) + SETTLE_MS ))
+}
+
+# ----- Handlers -----
+# Focus moved to another window, or to an empty workspace.
+on_focus() {
+  local new_app
+  new_app=$(focused_app)
+  [[ $new_app == "$app" ]] && return 0
+  app=$new_app
+  set_layout "${layouts[$app]:-$DEFAULT_INDEX}"
+}
+
+# The layout changed. Record it only if you did it, not if we did.
+on_layout() {
+  local idx=$1
+  (( $(now_ms) < ignore_until )) && return 0     # echo of our own switch
+  [[ $idx == "$current" ]] && return 0           # nothing really changed
+  current=$idx
+  if [[ $app == "$NO_APP" ]]; then
+    debug "layout $idx chosen on an empty workspace, not recorded"
+  else
+    layouts[$app]=$idx
+    debug "recorded layout $idx for \"$app\""
+  fi
+}
+
+# Keymap reloaded (config reload, keyboard plugged in): resync, then reapply.
+on_keymap() {
+  sleep 0.3
+  current=$(read_layout)
+  set_layout "${layouts[$app]:-$DEFAULT_INDEX}"
+}
+
+# ----- Main -----
+current=$(read_layout)
+app=$(focused_app)
+[[ $app != "$NO_APP" ]] && layouts[$app]=$current
+info "started: default layout $DEFAULT_INDEX, current $current, focused \"$app\""
+
+trap 'info "stopping"; exit 0' TERM INT
+
+while IFS=$'\t' read -r kind value; do
+  case $kind in
+    focus)  on_focus ;;
+    layout) on_layout "$value" ;;
+    keymap) on_keymap ;;
+  esac
+done < <(swaymsg -t subscribe -m '["window","workspace","input"]' | jq --unbuffered -r '
+    if   (.container != null) and (.change == "focus" or .change == "close")
+         then "focus\t"
+    elif (.current != null) and (.change == "focus")
+         then "focus\t"
+    elif (.input != null) and (.change == "xkb_layout")
+         then "layout\t\(.input.xkb_active_layout_index)"
+    elif (.input != null) and (.change == "xkb_keymap")
+         then "keymap\t"
+    else empty end')
+
+warn "sway event stream ended"
+exit 1

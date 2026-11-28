@@ -1,0 +1,11 @@
+[Unit]
+Description=PS4 controller -> Sway/Wayland input daemon
+PartOf=sway-session.target
+After=sway-session.target
+
+[Service]
+ExecStart=%h/.local/bin/ps4-controller
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal

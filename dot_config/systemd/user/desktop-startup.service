@@ -1,0 +1,10 @@
+[Unit]
+Description=Start desktop applications in order
+PartOf=sway-session.target
+After=sway-session.target waybar.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/sway-start-apps
+TimeoutStartSec=3min
+RemainAfterExit=yes

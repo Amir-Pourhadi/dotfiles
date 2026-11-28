@@ -1,0 +1,9 @@
+default partial alphanumeric_keys
+xkb_symbols "basic" {
+    include "ir(winkeys)"
+    // Persian words sometimes need a zero-width non-joiner on Shift+Space.
+    key <SPCE> {
+        type[Group1] = "TWO_LEVEL",
+        symbols[Group1] = [ space, U200C ]
+    };
+};

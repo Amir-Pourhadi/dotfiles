@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+export LC_ALL=C
+
+window_exists() {
+  swaymsg -rt get_tree | jq -e --arg pattern "$1" '
+    any(.. | objects; (.app_id // .window_properties.class // "") | test($pattern))
+  ' >/dev/null
+}
+
+launch() {
+  local app=$1 pattern=$2 command=$3
+  if window_exists "$pattern"; then
+    return
+  fi
+
+  printf 'Starting %s\n' "$app"
+  if ! swaymsg -q "exec $command"; then
+    printf 'Sway could not launch %s\n' "$app" >&2
+    return
+  fi
+
+  local deadline=$((SECONDS + 14))
+  until window_exists "$pattern"; do
+    if (( SECONDS >= deadline )); then
+      printf 'No %s window yet; continuing startup\n' "$app"
+      break
+    fi
+    sleep 1
+  done
+  sleep 2
+}
+
+deadline=$((SECONDS + 15))
+until timeout 2s nmcli -t -f STATE general | grep -q '^connected' &&
+  timeout 2s bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; do
+  if (( SECONDS >= deadline )); then
+    printf 'Network or Bluetooth is not ready; continuing startup\n'
+    break
+  fi
+  sleep 1
+done
+
+launch Ghostty 'ghostty$' ghostty
+launch Throne '^Throne$' 'gtk-launch Throne'
+launch Firefox 'firefox$' firefox
+
+telegram_command='gtk-launch org.telegram.desktop'
+for desktop_file in "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/org.telegram.desktop.*.desktop; do
+  [[ -f "$desktop_file" ]] || continue
+  desktop_id=${desktop_file##*/}
+  if [[ "$desktop_id" =~ ^org\.telegram\.desktop\.[a-zA-Z0-9_-]+\.desktop$ ]]; then
+    telegram_command="gtk-launch ${desktop_id%.desktop}"
+    break
+  fi
+done
+launch Telegram 'telegram' "$telegram_command"
+launch Thunar '(?i)^thunar$' thunar
+launch KeePassXC 'KeePassXC$' keepassxc
+launch Steam '^steam$' steam

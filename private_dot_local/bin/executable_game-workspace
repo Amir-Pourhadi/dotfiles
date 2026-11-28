@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+#
+# game-workspace: send a Steam game's window to its own workspace.
+#
+# Runs as the systemd user service game-workspace.service. Most of the time it
+# just sleeps. A cheap pgrep every few seconds tells it whether a Steam game is
+# running. Only then does it search the Sway window tree, once per game.
+#
+# How a game window is recognised:
+#   Steam puts SteamGameId=<id> in the environment of every process it starts
+#   for a game (Proton and native). The Steam client and its friends list do
+#   not carry it, so they are never touched.
+#
+# Settings can be overridden from the service with `systemctl --user edit`:
+#   GAME_WS_NAME        target workspace         (default "8: Scratch")
+#   GAME_WS_FULLSCREEN  yes or no                (default yes)
+#   GAME_WS_DEBUG       0 info, 1 debug, 2 trace (default 1)
+
+set -u
+
+# ----- Settings -----
+WS="${GAME_WS_NAME:-8: Scratch}"
+FULLSCREEN="${GAME_WS_FULLSCREEN:-yes}"
+DEBUG="${GAME_WS_DEBUG:-1}"
+
+IDLE_INTERVAL=3      # seconds between checks while idle or after placing a game
+SEARCH_INTERVAL=2    # seconds between window searches while looking for a game
+SEARCH_TIMEOUT=90    # give up looking after this many seconds
+
+# ----- Logging -----
+# Everything goes to stderr so function return values on stdout stay clean.
+info()  { printf '[info]  %s\n' "$*" >&2; }
+warn()  { printf '[warn]  %s\n' "$*" >&2; }
+debug() { (( DEBUG >= 1 )) && printf '[debug] %s\n' "$*" >&2; return 0; }
+trace() { (( DEBUG >= 2 )) && printf '[trace] %s\n' "$*" >&2; return 0; }
+
+# A sleep that lets the service stop immediately instead of after the sleep.
+nap() { sleep "$1" & wait $!; }
+
+# ----- Startup -----
+require_tools() {
+  local tool
+  for tool in swaymsg jq pgrep flock; do
+    command -v "$tool" >/dev/null 2>&1 || { warn "missing dependency: $tool"; exit 1; }
+  done
+}
+
+# At login the service can start before Sway's socket is ready.
+wait_for_sway() {
+  local attempt
+  for attempt in $(seq 1 30); do
+    if swaymsg -t get_version >/dev/null 2>&1; then
+      debug "connected to sway after $attempt attempt(s)"
+      return 0
+    fi
+    nap 1
+  done
+  warn "cannot reach sway (SWAYSOCK=${SWAYSOCK:-unset})"
+  return 1
+}
+
+# ----- Game Checks -----
+game_running()  { pgrep -f 'SteamLaunch AppId=' >/dev/null; }
+current_appid() { pgrep -af 'SteamLaunch AppId=' | grep -o 'AppId=[0-9]*' | head -n1; }
+
+# Print the parent pid of a process.
+parent_pid() {
+  local key value
+  while read -r key value; do
+    if [[ $key == PPid: ]]; then printf '%s' "$value"; return; fi
+  done 2>/dev/null < "/proc/$1/status"
+}
+
+# Walk up to 30 processes because Proton windows can be several wrappers deep.
+is_steam_game_pid() {
+  local pid=$1 depth
+  for depth in $(seq 1 30); do
+    [[ $pid =~ ^[0-9]+$ ]] && (( pid > 1 )) || return 1
+    if grep -qz '^SteamGameId=' "/proc/$pid/environ" 2>/dev/null; then
+      trace "pid $pid carries SteamGameId (depth $depth)"
+      return 0
+    fi
+    if grep -qz 'SteamLaunch' "/proc/$pid/cmdline" 2>/dev/null; then
+      trace "pid $pid is a SteamLaunch wrapper (depth $depth)"
+      return 0
+    fi
+    pid=$(parent_pid "$pid")
+  done
+  return 1
+}
+
+# Look through all windows. On success sets GAME_WINDOW_ID and GAME_WINDOW_DESC.
+find_game_window() {
+  local id pid app title checked=0
+  GAME_WINDOW_ID=""
+  GAME_WINDOW_DESC=""
+  while IFS=$'\t' read -r id pid app title; do
+    checked=$((checked + 1))
+    trace "window id=$id pid=$pid app=$app title=$title"
+    if is_steam_game_pid "$pid"; then
+      GAME_WINDOW_ID=$id
+      GAME_WINDOW_DESC="$app / $title"
+      return 0
+    fi
+  done < <(swaymsg -t get_tree | jq -r '
+      .. | objects | select((.pid? // 0) > 0)
+      | [.id, .pid, (.app_id // .window_properties.class // "?"), (.name // "")]
+      | @tsv')
+  debug "checked $checked windows, none belong to a game"
+  return 1
+}
+
+# ----- Sway Side -----
+# Run one swaymsg command and log it if Sway rejects it.
+sway_cmd() {
+  local out
+  if ! out=$(swaymsg "$1" 2>&1); then
+    warn "swaymsg failed: $1 -> $out"
+    return 1
+  fi
+  if ! jq -e 'all(.[]; .success)' <<<"$out" >/dev/null 2>&1; then
+    warn "sway rejected: $1 -> $out"
+    return 1
+  fi
+  debug "sway ok: $1"
+}
+
+# Move the window, switch the view to it, then optionally fullscreen it.
+place_window() {
+  local id=$1
+  info "moving window $id ($GAME_WINDOW_DESC) to \"$WS\""
+  sway_cmd "[con_id=$id] move container to workspace \"$WS\"" || return 1
+  sway_cmd "workspace \"$WS\"" || return 1
+  if [[ $FULLSCREEN == yes ]]; then
+    sway_cmd "[con_id=$id] fullscreen enable"
+  fi
+}
+
+# ----- Main Loop -----
+# States: idle -> searching -> placed (or gave_up) -> idle when the game closes.
+main() {
+  require_tools
+
+  # Also guard against a manual launch alongside the systemd service.
+  : "${XDG_RUNTIME_DIR:?A desktop session runtime directory is required}"
+  exec 200>"$XDG_RUNTIME_DIR/game-workspace.lock"
+  flock -n 200 || { info "another instance is already running"; exit 0; }
+
+  trap 'info "stopping"; exit 0' TERM INT
+
+  wait_for_sway || exit 1
+  info "started: workspace \"$WS\", fullscreen=$FULLSCREEN, debug=$DEBUG"
+
+  local state=idle waited=0
+  while true; do
+    if game_running; then
+      if [[ $state == idle ]]; then
+        state=searching
+        waited=0
+        info "game started ($(current_appid)), looking for its window"
+      fi
+
+      if [[ $state == searching ]]; then
+        if find_game_window && place_window "$GAME_WINDOW_ID"; then
+          state=placed
+          debug "window placed, now only watching for the game to close"
+        else
+          waited=$((waited + SEARCH_INTERVAL))
+          if (( waited >= SEARCH_TIMEOUT )); then
+            warn "no game window after ${SEARCH_TIMEOUT}s, waiting for the game to close"
+            state=gave_up
+          fi
+          nap "$SEARCH_INTERVAL"
+          continue
+        fi
+      fi
+    elif [[ $state != idle ]]; then
+      info "game closed, ready for the next one"
+      state=idle
+    fi
+    nap "$IDLE_INTERVAL"
+  done
+}
+
+main "$@"

@@ -1,3 +1,5 @@
+@import url("mode-help.css");
+
 window#waybar {
   color: #ffffff;
   background: rgba(0, 0, 0, 0.88);
@@ -6,8 +8,8 @@ window#waybar {
 #workspaces button {
   all: unset;
   min-height: 16px;
-  min-width: 18px;
-  padding: 0 6px;
+  min-width: 24px;
+  padding: 0 4px;
   margin: 2px;
   color: #444;
   transition: all 350ms ease;
@@ -19,6 +21,7 @@ window#waybar {
   color: #ff5555;
 }
 
+/* Workspaces 1–7 are pinned; Scratch adds an eighth button on demand. */
 #workspaces button:nth-child(1).focused {
   color: #ff5f56;
 }
@@ -26,24 +29,21 @@ window#waybar {
   color: #50fa7b;
 }
 #workspaces button:nth-child(3).focused {
-  color: #61afef;
-}
-#workspaces button:nth-child(4).focused {
   color: #ffd166;
 }
-#workspaces button:nth-child(5).focused {
+#workspaces button:nth-child(4).focused {
   color: #bd93f9;
 }
-#workspaces button:nth-child(6).focused {
+#workspaces button:nth-child(5).focused {
   color: #00e5ff;
 }
-#workspaces button:nth-child(7).focused {
+#workspaces button:nth-child(6).focused {
   color: #ff79c6;
 }
-#workspaces button:nth-child(8).focused {
+#workspaces button:nth-child(7).focused {
   color: #4fd6be;
 }
-#workspaces button:nth-child(9).focused {
+#workspaces button:nth-child(8).focused {
   color: #f8f8f2;
 }
 
@@ -62,14 +62,35 @@ window#waybar {
 }
 
 #tray {
-  padding: 0 8px;
+  padding: 0 12px;
+}
+
+#custom-sway-mode,
+#clock {
+  /* 126px of content plus the two border pixels matches the panel join. */
+  min-width: 126px;
+  padding: 0;
+  font-family: "Maple Mono NF";
+  font-size: 20px;
+  font-weight: bold;
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid currentColor;
+  border-radius: 16px;
+  transition: color 200ms ease, background-color 200ms ease, border-radius 200ms ease;
 }
 
 #clock {
-  padding: 0 5px;
-  font-weight: 600;
-  font-family: "Maple Mono NF";
-  font-size: 20px;
+  margin-left: 4px;
+  color: #dddddd;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+#custom-sway-mode {
+  /* Keep the original Fedora position and the same 128px outer width. */
+  margin-right: 6px;
+  min-width: 118px;
+  padding-left: 8px;
+  background-color: @mode_help_background;
 }
 
 tooltip {
