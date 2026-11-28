@@ -1,11 +1,11 @@
 # Download location
-dir=/home/amir/Downloads
+dir={{ .chezmoi.homeDir }}/Downloads
 
 # Resume downloads
 continue=true
 
 # Session persistence
-save-session=/home/amir/.config/aria2/session
+save-session={{ .chezmoi.homeDir }}/.config/aria2/session
 save-session-interval=60
 
 # Performance
@@ -34,9 +34,6 @@ console-log-level=warn
 
 # Concurrent downloads
 max-concurrent-downloads=3
-
-# Piece selection
-stream-piece-selector=default
 
 # Better metadata
 follow-torrent=true
