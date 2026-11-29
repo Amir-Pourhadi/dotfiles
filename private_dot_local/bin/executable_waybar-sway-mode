@@ -87,7 +87,11 @@ def describe(command, workspaces):
     return {
         "exec $web": "Browser",
         "exec $term": "Terminal",
+        "exec $chat": "Telegram",
         "exec $files": "File manager",
+        "exec $media": "mpv",
+        "exec $game": "Steam",
+        "exec $tools": "Throne",
         "exec fuzzel": "Application launcher",
         "kill": "Close window",
         "fullscreen toggle": "Toggle fullscreen",

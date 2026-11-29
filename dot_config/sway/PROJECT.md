@@ -97,6 +97,11 @@ Custom modes are defined in `70-modes.conf`, including:
 The Run mode integrates with Fuzzel and its scripts, including the game launcher
 on `g`.
 
+Open mode uses the same keys as Go for workspace-targeted apps: `w` web,
+`t` terminal, `a` chat, `f` files, `m` media, `g` game, and `o` tools. Those
+commands live in `00-vars.conf`. Telegram and Throne use their installed binary
+paths because neither is on `PATH`.
+
 ## Startup and Desktop Integration
 
 `30-systemd-env.conf` runs the session helper supplied by Fedora's `sway-systemd`
