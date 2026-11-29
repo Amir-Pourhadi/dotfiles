@@ -25,7 +25,6 @@ sway/
     ├── 62-bindings-brightness.conf
     ├── 63-bindings-media.conf
     ├── 64-bindings-screenshot.conf
-    ├── 65-bindings-power.conf
     ├── 70-modes.conf
     └── 80-appearance.conf
 ```
@@ -34,24 +33,23 @@ The main `config` includes every `.conf` file in `config.d/`.
 
 ### Module Responsibilities
 
-| Module | Responsibility |
-|---|---|
-| `00-vars` | Shared variables and application commands |
-| `01-catppuccin-vars` | Catppuccin color definitions |
-| `10-input` | Keyboard layout and input settings |
-| `20-output` | Display and cursor settings |
-| `30-systemd-env` | Load Fedora's systemd session hook |
-| `31-autostart` | Desktop startup commands |
-| `40-workspaces` | Workspace names and assignments |
-| `50-rules` | Application and window rules |
-| `60-bindings` | Core keyboard shortcuts |
-| `61-bindings-volume` | Audio controls |
-| `62-bindings-brightness` | Display brightness controls |
-| `63-bindings-media` | Media playback controls |
-| `64-bindings-screenshot` | Screenshot shortcuts |
-| `65-bindings-power` | Graceful power-off shortcut |
-| `70-modes` | Custom keyboard modes |
-| `80-appearance` | Gaps, fonts, borders, and window appearance |
+| Module                   | Responsibility                              |
+| ------------------------ | ------------------------------------------- |
+| `00-vars`                | Shared variables and application commands   |
+| `01-catppuccin-vars`     | Catppuccin color definitions                |
+| `10-input`               | Keyboard layout and input settings          |
+| `20-output`              | Display and cursor settings                 |
+| `30-systemd-env`         | Load Fedora's systemd session hook          |
+| `31-autostart`           | Desktop startup commands                    |
+| `40-workspaces`          | Workspace names and assignments             |
+| `50-rules`               | Application and window rules                |
+| `60-bindings`            | Core keyboard shortcuts                     |
+| `61-bindings-volume`     | Audio controls                              |
+| `62-bindings-brightness` | Display brightness controls                 |
+| `63-bindings-media`      | Media playback controls                     |
+| `64-bindings-screenshot` | Screenshot shortcuts                        |
+| `70-modes`               | Custom keyboard modes                       |
+| `80-appearance`          | Gaps, fonts, borders, and window appearance |
 
 ## Workspaces
 
@@ -96,7 +94,8 @@ Custom modes are defined in `70-modes.conf`, including:
 - Utils
 - Run
 
-The Run mode integrates with Fuzzel and its scripts.
+The Run mode integrates with Fuzzel and its scripts, including the game launcher
+on `g`.
 
 ## Startup and Desktop Integration
 

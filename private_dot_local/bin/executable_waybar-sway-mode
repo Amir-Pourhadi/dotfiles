@@ -75,11 +75,12 @@ def describe(command, workspaces):
     if command.startswith("exec $fz/"):
         launcher = command.removeprefix("exec $fz/")
         return {
+            "apps": "Application launcher",
             "calc": "Calculator",
             "clip": "Clipboard history",
             "emoji": "Emoji picker",
             "files": "Find files",
-            "google": "Google search",
+            "games": "Game launcher",
             "notif": "Notifications",
             "windows": "Window switcher",
         }.get(launcher, launcher.capitalize())

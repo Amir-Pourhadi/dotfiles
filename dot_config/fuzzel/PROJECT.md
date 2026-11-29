@@ -37,15 +37,24 @@ fuzzel --check-config
 
 All launcher entry points are located in `scripts/`.
 
-| Script | Responsibility |
-|---|---|
-| `calc` | Evaluate expressions with Qalculate and keep a temporary result history. |
-| `clip` | Browse, copy, and delete clipboard history through cliphist. |
-| `emoji` | Search Unicode emoji and custom symbols, then insert selections. |
-| `files` | Search XDG user folders and `~/Projects`, then open files, reveal their folders, or copy paths. |
-| `google` | Search Google using an encoded query. |
-| `notif` | Browse and manage archived Dunst notifications. |
-| `windows` | Search open Sway windows and focus the selected window. |
+| Script    | Responsibility                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `apps`    | Application launcher. Lists all visible desktop entries except games and Steam.                 |
+| `calc`    | Evaluate expressions with Qalculate and keep a temporary result history.                        |
+| `clip`    | Browse, copy, and delete clipboard history through cliphist.                                    |
+| `emoji`   | Search Unicode emoji and custom symbols, then insert selections.                                |
+| `files`   | Search XDG user folders and `~/Projects`, then open files, reveal their folders, or copy paths. |
+| `games`   | Game launcher. Lists games and Steam from the same catalog as `apps`.                           |
+| `notif`   | Browse and manage archived Dunst notifications.                                                 |
+| `windows` | Search open Sway windows and focus the selected window.                                         |
+
+`apps` and `games` share one catalog implementation. `apps --games` is the mode
+used by `games`; `apps --dump` prints the catalog as `id<TAB>name<TAB>icon`
+without opening a UI, for verification. Both use Fuzzel's dmenu mode with
+`\0icon\x1f` entries so app icons match the regular launcher, and launch
+selections with `gtk-launch`. Both inherit the default prompt from `fuzzel.ini`;
+only `games` overrides it with a controller glyph. Steam is classified as a game
+and is therefore absent from `apps`.
 
 Additional data:
 
@@ -67,17 +76,19 @@ set $fz ~/.config/fuzzel/scripts
 
 Current Run-mode shortcuts:
 
-| Key | Action |
-|---|---|
-| `c` | Calculator |
-| `f` | Files |
-| `g` | Google search |
-| `v` | Clipboard history |
-| `w` | Window switching |
-| `e` | Emoji picker |
-| `n` | Notification history |
+| Key     | Action                                   |
+| ------- | ---------------------------------------- |
+| `space` | Application launcher (no games or Steam) |
+| `c`     | Calculator                               |
+| `f`     | Files                                    |
+| `g`     | Games                                    |
+| `v`     | Clipboard history                        |
+| `w`     | Window switching                         |
+| `e`     | Emoji picker                             |
+| `n`     | Notification history                     |
 
-The main launcher is available through `$mod+space`.
+The main launcher is available through `$mod+space`; the game launcher is
+`$mod+space` then `g`.
 
 The actual Sway configuration is maintained separately in the Sway project.
 
@@ -85,22 +96,23 @@ The actual Sway configuration is maintained separately in the Sway project.
 
 Commands used by the launcher scripts:
 
-| Command | Used by |
-|---|---|
-| `fuzzel` | All interactive launcher menus |
-| `qalc` | Calculator |
-| `cliphist` | Clipboard history |
-| `wl-copy` | Clipboard operations |
-| `wtype` | Emoji insertion |
-| `fd` | File search |
+| Command        | Used by                                             |
+| -------------- | --------------------------------------------------- |
+| `fuzzel`       | All interactive launcher menus                      |
+| `gtk-launch`   | Launching desktop entries from `apps` and `games`   |
+| `qalc`         | Calculator                                          |
+| `cliphist`     | Clipboard history                                   |
+| `wl-copy`      | Clipboard operations                                |
+| `wtype`        | Emoji insertion                                     |
+| `fd`           | File search                                         |
 | `xdg-user-dir` | Resolve the configured home folders for file search |
-| `thunar` | File manager integration |
-| `jq` | JSON processing |
-| `swaymsg` | Window switching |
-| `notify-send` | User feedback |
-| `xdg-open` | Opening URLs and files |
-| `ghostty` | Terminal integration |
-| `setsid` | Detached application launching |
+| `thunar`       | File manager integration                            |
+| `jq`           | JSON processing                                     |
+| `swaymsg`      | Window switching                                    |
+| `notify-send`  | User feedback                                       |
+| `xdg-open`     | Opening URLs and files                              |
+| `ghostty`      | Terminal integration                                |
+| `setsid`       | Detached application launching                      |
 
 Other utilities used include Bash, Python 3, `awk`, and `sed`.
 

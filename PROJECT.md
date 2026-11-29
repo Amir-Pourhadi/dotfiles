@@ -110,7 +110,7 @@ Graceful shutdown is managed through:
   stop desktop autostart, detach tmux, close Steam and desktop applications in
   order, stop the configured user units, then request `systemctl poweroff`.
   Failures in the sequence abort the request. See the `graceful-poweroff` journal.
-- `dot_config/sway/config.d/65-bindings-power.conf` — the `XF86PowerOff` binding that runs the script.
+- `dot_config/sway/config.d/60-bindings.conf` — the global `XF86PowerOff` binding that runs the script.
 - `etc/systemd/` — logind power-key and lid overrides, the pre-shutdown DNS and proxy flush unit, and stop-timeout drop-ins, all installed manually.
 
 ### Configuration Organization

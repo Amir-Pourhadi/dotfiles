@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+set -uo pipefail
+
+dir=$(dirname -- "$0")
+for candidate in "$dir/apps" "$dir/executable_apps"; do
+  [[ -f "$candidate" ]] && exec bash "$candidate" --games "$@"
+done
+
+printf 'cannot find the apps launcher next to %s\n' "${0##*/}" >&2
+exit 1

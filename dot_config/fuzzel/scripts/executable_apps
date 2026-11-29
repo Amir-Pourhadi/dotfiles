@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+
+set -uo pipefail
+
+# ----- Mode -----
+
+mode=apps
+dump=0
+for arg in "$@"; do
+  case "$arg" in
+    --games) mode=games ;;
+    --dump) dump=1 ;;
+    *)
+      printf 'usage: %s [--games] [--dump]\n' "${0##*/}" >&2
+      exit 2
+      ;;
+  esac
+done
+
+runable() {
+  local cmd="$1"
+  if [[ "$cmd" == /* ]]; then
+    [[ -x "$cmd" ]]
+  else
+    command -v "$cmd" >/dev/null 2>&1
+  fi
+}
+
+# ----- Catalog -----
+
+declare -a ids=() names=() icons=() files=()
+
+for dir in "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications; do
+  for file in "$dir"/*.desktop; do
+    [[ -f "$file" ]] && files+=("$file")
+  done
+done
+
+while IFS=$'\t' read -r id name icon game try_exec; do
+  [[ -z "$id" ]] && continue
+  [[ -n "$try_exec" ]] && ! runable "$try_exec" && continue
+
+  if [[ "$mode" == games ]]; then
+    [[ "$game" == 1 ]] || continue
+  else
+    [[ "$game" == 0 ]] || continue
+  fi
+
+  ids+=("$id")
+  names+=("$name")
+  icons+=("$icon")
+done < <(
+  awk '
+    function flush() {
+      if (id == "" || skip) return
+      if (name == "" || exec_cmd == "") return
+      if (nodisplay == "true" || hidden == "true") return
+      is_game = (id == "steam.desktop" || index(categories, "Game;") > 0) ? 1 : 0
+      printf "%s\t%s\t%s\t%d\t%s\n", id, name, (icon == "" ? "application-x-executable" : icon), is_game, try_exec
+    }
+
+    FNR == 1 {
+      flush()
+      n = split(FILENAME, parts, "/")
+      id = parts[n]
+      skip = (id in seen) ? 1 : 0
+      seen[id] = 1
+      name = icon = categories = exec_cmd = try_exec = nodisplay = hidden = ""
+      in_entry = 0
+    }
+
+    $0 == "[Desktop Entry]" { in_entry = 1; next }
+    /^\[/ { in_entry = 0; next }
+    !in_entry || skip { next }
+
+    index($0, "Name=") == 1 && name == "" { name = substr($0, 6); next }
+    index($0, "Icon=") == 1 && icon == "" { icon = substr($0, 6); next }
+    index($0, "Categories=") == 1 { categories = substr($0, 12); next }
+    index($0, "Exec=") == 1 && exec_cmd == "" { exec_cmd = substr($0, 6); next }
+    index($0, "TryExec=") == 1 { try_exec = substr($0, 9); next }
+    index($0, "NoDisplay=") == 1 { nodisplay = substr($0, 11); next }
+    index($0, "Hidden=") == 1 { hidden = substr($0, 8); next }
+
+    END { flush() }
+  ' "${files[@]}" \
+  | LC_ALL=C sort -f -t $'\t' -k2,2
+)
+
+if (( dump )); then
+  for i in "${!ids[@]}"; do
+    printf '%s\t%s\t%s\n' "${ids[$i]}" "${names[$i]}" "${icons[$i]}"
+  done
+  exit 0
+fi
+
+# ----- Fuzzel -----
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/fuzzel-$mode"
+fuzzel_args=(--dmenu --index --only-match --cache "$cache")
+[[ "$mode" == games ]] && fuzzel_args+=(--prompt '   ')
+
+idx=$(
+  for i in "${!ids[@]}"; do
+    printf '%s\0icon\x1f%s,application-x-executable\n' "${names[$i]}" "${icons[$i]}"
+  done | fuzzel "${fuzzel_args[@]}"
+) || exit 0
+
+[[ "$idx" =~ ^[0-9]+$ ]] || exit 0
+(( idx < ${#ids[@]} )) || exit 0
+
+setsid -f gtk-launch "${ids[$idx]}" >/dev/null 2>&1
