@@ -71,7 +71,8 @@ of 732 px and 753 px, respectively.
 
 Sway starts on `2: Terminal` using the output assignment in `40-workspaces.conf`.
 Waybar keeps workspaces 1–7 visible. `8: Scratch` is shown when focused or
-when it contains a window.
+when it contains a window. `$mod+Tab` switches between the current and most
+recently focused workspace via `workspace back_and_forth`.
 
 The PS4 controller's Start + R2 shortcut and the Steam game workspace service
 both target `8: Scratch`. Their scripts are managed in `private_dot_local/bin/`;
@@ -100,7 +101,8 @@ on `g`.
 Open mode uses the same keys as Go for workspace-targeted apps: `w` web,
 `t` terminal, `a` chat, `f` files, `m` media, `g` game, and `o` tools. Those
 commands live in `00-vars.conf`. Telegram and Throne use their installed binary
-paths because neither is on `PATH`.
+paths because neither is on `PATH`. In Go, Move, and Open modes, `space` is a
+second binding for Terminal beside `t`.
 
 ## Startup and Desktop Integration
 
