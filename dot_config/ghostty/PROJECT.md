@@ -33,10 +33,11 @@ Keep the configuration in one file. Avoid unnecessary includes, scripts, and dup
 Ghostty launches:
 
 ```bash
-tmux new-session -A -s system
+tmux new-session -A -s system -n shell
 ```
 
 This attaches to the existing `system` session or creates it when necessary.
+A newly created session gets an initial window named `shell`.
 
 Ghostty's automatic shell integration is enabled and verified through the tmux environment. Its cursor feature is disabled because Zsh sets the cursor shape for vi mode; path and title reporting remain active.
 
