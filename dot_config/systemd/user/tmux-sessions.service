@@ -1,0 +1,12 @@
+[Unit]
+Description=Restore the tmux session layout
+PartOf=sway-session.target
+After=sway-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/tmux/scripts/sessions.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sway-session.target
