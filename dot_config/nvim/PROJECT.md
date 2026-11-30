@@ -26,6 +26,11 @@ The configuration prioritizes:
 - `lua/core/keymaps.lua`: Global keybindings.
 - `lua/utils/map.lua`: Keymap utility functions.
 
+### Editing Behavior
+
+Soft wrapping is enabled with word-boundary breaks, indented continuations, and
+a `↳` marker. `<leader>rw` toggles `wrap` for the current window.
+
 ### Plugin Organization
 
 Plugin specifications are organized by responsibility and imported explicitly through lazy.nvim.
@@ -137,6 +142,9 @@ Formatting is managed through conform.nvim.
 | GraphQL    | `prettier`       |
 | Liquid     | `prettier`       |
 | Python     | `isort`, `black` |
+
+Snacks' bigfile handling starts at 400 KB, which keeps LSP and Treesitter away
+from large reference files.
 
 ### Treesitter
 

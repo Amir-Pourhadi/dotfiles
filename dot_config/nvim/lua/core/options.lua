@@ -23,7 +23,10 @@ opt.shiftwidth = 2
 opt.smartindent = false
 
 -- ----- Line Wrapping And Scrolling -----
-opt.wrap = false
+opt.wrap = true
+opt.linebreak = true
+opt.breakindent = true
+opt.showbreak = "↳ "
 opt.scrolloff = 8
 opt.sidescrolloff = 8
 

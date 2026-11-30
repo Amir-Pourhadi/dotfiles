@@ -1,7 +1,9 @@
 return {
-  -- Optimize editing large files.
+  -- Optimize editing large files. Generated catalogs start around 400 KB.
   bigfile = {
     enabled = true,
+    size = 400 * 1024,
+    notify = false,
   },
 
   -- Speed up startup when opening files directly.

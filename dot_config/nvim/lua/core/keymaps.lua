@@ -7,6 +7,7 @@ local map = require("utils.map")
 
 -- ----- General Actions -----
 map.n("<leader>nh", "<cmd>nohlsearch<CR>", { desc = "Clear search highlights" })
+map.n("<leader>rw", "<cmd>setlocal wrap!<CR>", { desc = "Toggle line wrap" })
 map.n("<leader>w", "<cmd>wa<CR>", { desc = "Save all files" })
 map.n("<leader>q", "<cmd>qa<CR>", { desc = "Quit Neovim" })
 
