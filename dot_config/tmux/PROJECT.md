@@ -17,11 +17,11 @@ Priorities:
 - `tmux.conf`: Loader that sources the modules in order, then starts TPM.
 - `config.d/00-core.conf`: Prefix, mouse, terminal, and clipboard settings.
 - `config.d/10-plugins.conf`: Plugin declarations and Catppuccin theme options.
-- `config.d/20-status.conf`: Status line layout and window/directory text.
-- `config.d/30-windows-panes.conf`: Window options and pane bindings.
+- `config.d/20-status-layout.conf`: Status line layout and window/directory text.
+- `config.d/30-navigation.conf`: Window options and pane bindings.
 - `config.d/40-input.conf`: Key tables, vi modes, and alerts.
 - `config.d/50-sessions.conf`: Layout restore binding.
-- `config.d/60-statusbar.conf`: Post-TPM window tab styling.
+- `config.d/60-theme.conf`: Post-TPM tab styling and prefix indicator.
 - `sessions.conf`: Declarative session and window layout.
 - `scripts/sessions.sh`: Idempotent layout creation.
 - `scripts/directory.sh`: Git-aware directory display.
@@ -122,14 +122,17 @@ leaves a plain zsh. Paths may use `~` or `$HOME`.
 - Two-tone rounded window tabs with per-window icons and matching caps.
 - Transparent status background.
 - Directory module on the right with the theme's default colors.
+- While the prefix is held, the directory pill turns red and shows the Apple
+  command-key glyph; the path text stays unchanged.
 - Empty left side.
 
-The directory display prefers the Git repository root and otherwise displays paths relative to HOME.
+The directory display prefers the Git repository root and otherwise displays
+paths relative to HOME.
 
 ## Terminal Integration
 
 Ghostty features that Catppuccin does not declare are appended in
-`60-statusbar.conf` after TPM loads: `extkeys`, `RGB`, `sync`, `hyperlinks`, and
+`60-theme.conf` after TPM loads: `extkeys`, `RGB`, `sync`, `hyperlinks`, and
 `osc7`. Extended keys give Neovim unambiguous modified-key sequences, which
 keeps the vim-aware `Ctrl+h/j/k/l` bindings predictable. `allow-passthrough on`
 lets pane programs use terminal features such as links and images directly.
