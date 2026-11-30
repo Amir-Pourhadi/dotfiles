@@ -20,7 +20,8 @@ Read `PROJECT.md` before making changes.
 - Window names must remain manually controlled.
 - Keep both `allow-rename` and `automatic-rename` disabled.
 - Window icons are declared in `sessions.conf` and stored as a per-window `@icon`.
-- Unknown or ad-hoc windows use the zsh icon and name as fallbacks.
+- Unknown or ad-hoc windows use the oct-terminal glyph as a fallback.
+- `Prefix+c` creates a window named `shell`; declared window names are preserved.
 
 ## Scripts
 

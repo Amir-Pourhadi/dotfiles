@@ -5,7 +5,7 @@
 set -euo pipefail
 
 CONFIG="$HOME/.config/tmux/sessions.conf"
-FALLBACK_ICON=""
+FALLBACK_ICON=""
 
 # State for the session currently being declared.
 current_session=""
@@ -80,7 +80,7 @@ session() {
     session_dir=$HOME
   fi
 
-  tmux new-session -d -s "$name" -c "$session_dir" -n "zsh"
+  tmux new-session -d -s "$name" -c "$session_dir" -n "shell"
   created_session=1
   server_running=1
 }

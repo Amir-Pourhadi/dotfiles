@@ -27,6 +27,7 @@ Priorities:
 - `scripts/directory.sh`: Git-aware directory display.
 - `scripts/check.sh`: Repeatable validation of files, syntax, layout restore,
   and directory display.
+- `ICONS.md`: Repository-only reference of all Nerd Font glyph names.
 - `systemd/user/tmux-sessions.service`: Restores the layout at login.
 
 Modules are numbered so the load order is explicit; TPM starts last so plugin
@@ -62,7 +63,7 @@ Prefix: `M-Space`
 | `Alt + Arrow`           | Resize panes         |
 | `Prefix + vertical bar` | Horizontal split     |
 | `Prefix + -`            | Vertical split       |
-| `Prefix + c`            | New window in current directory |
+| `Prefix + c`            | New window named `shell` in current directory |
 | `Prefix + C`            | New named window     |
 | `Prefix + z`            | Toggle pane zoom     |
 | `Prefix + x`            | Kill pane            |
@@ -83,7 +84,22 @@ Window names are manually controlled.
 - Automatic renaming is disabled.
 - Application-driven renaming is disabled.
 - Catppuccin reads each window's `@icon`, set from `sessions.conf`.
-- Windows without `@icon` use the zsh glyph and name as fallbacks.
+- Windows without `@icon` use the oct-terminal glyph as a fallback.
+- The initial window of a declared session is named `shell`; `Prefix+c` also
+  creates windows named `shell`. Declared window names are preserved.
+
+## Icon Catalog
+
+`ICONS.md` is a repository-only reference (ignored by chezmoi). It lists glyph
+names from the current Nerd Fonts release that are present in Maple Mono NF, in
+an aligned three-column table.
+
+```bash
+rg package dot_config/tmux/ICONS.md
+rg 'oct-terminal' dot_config/tmux/ICONS.md
+```
+
+Use the glyph from the first column as the `icon=` value in `sessions.conf`.
 
 ## Session Layout
 
@@ -94,7 +110,9 @@ session "<name>" ["<dir>"]
   window "<name>" [icon="<glyph>"] [dir="<dir>"] [run="<command>"]
 ```
 
-`icon` falls back to the zsh glyph, `dir` defaults to the session directory, and `run` is sent once when the window is first created; omitting it leaves a plain zsh. Paths may use `~` or `$HOME`.
+`icon` falls back to the oct-terminal glyph, `dir` defaults to the session
+directory, and `run` is sent once when the window is first created; omitting it
+leaves a plain zsh. Paths may use `~` or `$HOME`.
 
 `tmux-sessions.service` runs the layout script at graphical login after `sway-session.target`, so sessions are recreated after shutdown. The script only creates what is missing and never deletes sessions or windows. After renaming a live session or window, update `sessions.conf` to match so the next restore does not create a duplicate.
 
@@ -146,7 +164,7 @@ server, runs the layout script twice to prove idempotency, and verifies the
 directory script. The isolated server is always killed afterward. It does not
 touch the live tmux server.
 
-Also inspect `@icon` rendering, the zsh fallback, and directory display inside
-and outside Git repositories by eye. Review the chezmoi source/target diff
+Also inspect `@icon` rendering, the oct-terminal fallback, and directory display
+inside and outside Git repositories by eye. Review the chezmoi source/target diff
 before deployment. Follow the explicit-approval requirement in the root
 `AGENTS.md`.
