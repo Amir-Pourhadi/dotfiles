@@ -103,6 +103,13 @@ def check_desktop():
 
         units = config / "systemd/user"
         shutil.copytree(CONFIG / "systemd/user", units)
+        # tmux-sessions.service runs a script from ~/.config/tmux/scripts.
+        tmux_scripts = config / "tmux/scripts"
+        tmux_scripts.mkdir(parents=True)
+        for source in (CONFIG / "tmux/scripts").glob("executable_*"):
+            target = tmux_scripts / source.name.removeprefix("executable_")
+            shutil.copyfile(source, target)
+            target.chmod(0o700)
         scripts = home / ".local/bin"
         scripts.mkdir(parents=True)
         for source in BIN.glob("executable_*"):
