@@ -18,7 +18,7 @@ Ghostty is the primary terminal emulator for the Fedora 45 Sway desktop.
 The configuration defines:
 
 - tmux as the default startup command.
-- A shared tmux session named `Fedora`.
+- A shared tmux session named `system`.
 - `window-decoration = false` disables borders and the GTK titlebar.
 - Catppuccin Mocha with a pure-black background.
 - 88% background opacity.
@@ -33,14 +33,12 @@ Keep the configuration in one file. Avoid unnecessary includes, scripts, and dup
 Ghostty launches:
 
 ```bash
-tmux new-session -A -s Fedora
+tmux new-session -A -s system
 ```
 
-This attaches to the existing `Fedora` session or creates it when necessary.
+This attaches to the existing `system` session or creates it when necessary.
 
-Ghostty's automatic shell integration is enabled and verified through the tmux environment.
-
-Relevant integration features include cursor, path, and title reporting.
+Ghostty's automatic shell integration is enabled and verified through the tmux environment. Its cursor feature is disabled because Zsh sets the cursor shape for vi mode; path and title reporting remain active.
 
 tmux is configured separately in the tmux project.
 
@@ -50,6 +48,7 @@ tmux is configured separately in the tmux project.
 - The background is explicitly pure black.
 - Background opacity is set to 0.88.
 - Cell opacity remains disabled to preserve application-rendered backgrounds.
+- The cursor blinks; Zsh requests blinking block or line shapes for vi modes.
 - No blur compositor is configured in the Sway environment.
 
 Keep appearance consistent with the broader desktop configuration.
@@ -85,7 +84,7 @@ Do not apply changes blindly. Verify the effective configuration and actual term
 
 ## 7. Development Notes
 
-- Preserve the Fedora tmux session startup behavior.
+- Preserve the `system` tmux session startup behavior.
 - Keep the configuration minimal.
 - Avoid redundant default settings.
 - Do not duplicate Ghostty's bundled resources.

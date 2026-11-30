@@ -123,7 +123,7 @@ The desktop startup service waits up to 15 seconds for a NetworkManager
 connection and a powered Bluetooth adapter. It then starts Ghostty, Throne,
 Firefox, Telegram, Thunar, KeePassXC, and Steam in that order, waiting briefly
 for each window before continuing. It skips apps that already have a window.
-Ghostty attaches to `Fedora` through its own configuration. Steam is responsible
+Ghostty attaches to `system` through its own configuration. Steam is responsible
 for opening its Friends List.
 
 When migrating from the old setup, run

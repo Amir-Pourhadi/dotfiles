@@ -2,6 +2,7 @@
 Description=Restore the tmux session layout
 PartOf=sway-session.target
 After=sway-session.target
+Before=desktop-startup.service
 
 [Service]
 Type=oneshot

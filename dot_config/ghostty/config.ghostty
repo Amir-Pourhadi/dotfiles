@@ -1,5 +1,8 @@
 # ----- Startup -----
-command = tmux new-session -A -s Fedora
+command = tmux new-session -A -s system
+# Zsh sets the cursor shape per vi mode; Ghostty's prompt bar would override it.
+shell-integration-features = no-cursor
+cursor-style-blink = true
 
 # ----- Window -----
 window-decoration = false

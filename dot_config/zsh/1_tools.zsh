@@ -10,6 +10,24 @@ setopt EXTENDED_GLOB
 
 bindkey -v
 
+# ----- Vi Mode Cursor -----
+
+# Ghostty's shell integration sets a bar at every prompt; its cursor feature is
+# disabled in Ghostty so these hooks control the shape instead.
+zle-keymap-select() {
+  if [[ "$KEYMAP" == vicmd || "$KEYMAP" == visual ]]; then
+    print -n -- $'\e[1 q'  # blinking block
+  else
+    print -n -- $'\e[5 q'  # blinking line
+  fi
+}
+zle -N zle-keymap-select
+
+zle-line-init() {
+  zle-keymap-select
+}
+zle -N zle-line-init
+
 autoload -Uz up-line-or-beginning-search
 autoload -Uz down-line-or-beginning-search
 

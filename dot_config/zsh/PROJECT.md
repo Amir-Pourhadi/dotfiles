@@ -57,6 +57,7 @@ dot_config/zsh/
 
 ## Key Behavior
 - Vi editing mode is explicitly enabled.
+- ZLE hooks set a blinking block cursor in command mode and a blinking line cursor in insert mode.
 - Up/down arrows search history using the current command prefix.
 - `p` in vi command mode pastes from the Wayland clipboard.
 - FZF provides history, file, and directory widgets.

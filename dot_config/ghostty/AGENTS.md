@@ -10,7 +10,7 @@
 
 ## Constraints
 
-- Preserve the `Fedora` tmux session startup command.
+- Preserve the `system` tmux session startup command.
 - Keep Catppuccin Mocha.
 - Keep the hinted Maple Mono NF build at 16.85 points, with ligatures enabled.
 - Preserve the black background and 0.88 opacity.
