@@ -104,6 +104,10 @@ commands live in `00-vars.conf`. Telegram and Throne use their installed binary
 paths because neither is on `PATH`. In Go, Move, and Open modes, `space` is a
 second binding for Terminal beside `t`.
 
+Window mode's `p` parks the focused window in Sway's scratchpad. `$mod+minus`
+restores the most recent parked window as a floating window on the current
+workspace; repeated presses cycle through them.
+
 ## Startup and Desktop Integration
 
 `30-systemd-env.conf` runs the session helper supplied by Fedora's `sway-systemd`
