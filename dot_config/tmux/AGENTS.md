@@ -11,30 +11,37 @@ Read `PROJECT.md` before making changes.
 - Keep the configuration minimal and maintainable.
 - Preserve existing behavior unless a change is explicitly discussed.
 - Avoid unnecessary plugins and abstractions.
-- Do not introduce automatic session management.
+- Do not introduce automatic session-management plugins; a declarative,
+  idempotent layout script restored at login is allowed.
 - Keep plugin installations outside the repository.
 
 ## Window Management
 
 - Window names must remain manually controlled.
 - Keep both `allow-rename` and `automatic-rename` disabled.
-- Derive window icons from manually assigned names.
-- Keep icon mappings in `scripts/icons.conf`.
+- Window icons are declared in `sessions.conf` and stored as a per-window `@icon`.
+- Unknown or ad-hoc windows use the zsh icon and name as fallbacks.
 
 ## Scripts
 
 - Use clear variable names and meaningful comments.
 - Quote shell expansions appropriately.
-- Handle missing icon mappings and unavailable Git repositories gracefully.
+- Handle missing `@icon` values and unavailable Git repositories gracefully.
 - Preserve executable permissions through chezmoi's `executable_` prefix.
 - Avoid unnecessary dependencies.
+
+## Session Layout
+
+- `sessions.conf` declares sessions and windows; only window names are mandatory.
+- The layout script only creates what is missing and never deletes anything.
+- Missing directories fall back to HOME with a warning instead of aborting.
 
 ## Theme
 
 - Use Catppuccin Mocha.
 - Preserve rounded window indicators.
 - Keep the directory module as the only active status module.
-- Preserve the transparent status background.
+- Preserve the transparent status background and Catppuccin's two-tone window tabs.
 
 ## Changes & Validation
 

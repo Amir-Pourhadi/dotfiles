@@ -115,7 +115,7 @@ package. The hook imports the Wayland and Sway environment into systemd and
 D-Bus before starting `sway-session.target`, and stops the target when Sway exits.
 The target drop-in in `dot_config/systemd/user/` starts Dunst, Waybar, awww,
 the wallpaper timer, the PS4 controller daemon, `app-layout.service`,
-`game-workspace.service`, and `desktop-startup.service`.
+`game-workspace.service`, `desktop-startup.service`, and `tmux-sessions.service`.
 The game service logs at info level and leaves games' fullscreen state
 unchanged.
 

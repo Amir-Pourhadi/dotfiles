@@ -55,6 +55,9 @@ Project roadmap for building and maintaining the dotfiles repository.
   Maple Mono NF v7.9 build passed the live comparison at 16.85 pt.
 - [x] Make the tmux status line transparent while keeping the rounded window
   tabs, using Catppuccin's `@catppuccin_status_background` option.
+- [x] Upgrade tmux with modular config, a declarative layout restored at login,
+  vim-aware navigation, Catppuccin status styling, and a repeatable check
+  script.
 
 ## 6. Graceful shutdown
 

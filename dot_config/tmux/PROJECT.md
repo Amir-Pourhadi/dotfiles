@@ -8,28 +8,42 @@ Priorities:
 
 - Predictable keyboard-driven navigation.
 - Manually controlled window names.
-- Automatic icons based on window names.
+- Icons declared per window in the session layout.
 - A minimal directory-focused status bar.
 - Minimal plugin dependencies.
 
 ## Architecture
 
-- `tmux.conf`: Main configuration and plugin setup.
+- `tmux.conf`: Loader that sources the modules in order, then starts TPM.
+- `config.d/00-core.conf`: Prefix, mouse, terminal, and clipboard settings.
+- `config.d/10-plugins.conf`: Plugin declarations and Catppuccin theme options.
+- `config.d/20-status.conf`: Status line layout and window/directory text.
+- `config.d/30-windows-panes.conf`: Window options and pane bindings.
+- `config.d/40-input.conf`: Key tables, vi modes, and alerts.
+- `config.d/50-sessions.conf`: Layout restore binding.
+- `config.d/60-statusbar.conf`: Post-TPM window tab styling.
+- `sessions.conf`: Declarative session and window layout.
+- `scripts/sessions.sh`: Idempotent layout creation.
 - `scripts/directory.sh`: Git-aware directory display.
-- `scripts/window-icon.sh`: Window-name-to-icon lookup.
-- `scripts/icons.conf`: Window icon mappings.
+- `scripts/check.sh`: Repeatable validation of files, syntax, layout restore,
+  and directory display.
+- `systemd/user/tmux-sessions.service`: Restores the layout at login.
 
-The `executable_` chezmoi source prefixes preserve executable permissions.
+Modules are numbered so the load order is explicit; TPM starts last so plugin
+options are set before the theme loads. The `executable_` chezmoi source
+prefixes preserve executable permissions.
 
 TPM-managed plugins are runtime dependencies and are not tracked in this repository.
 
 ## Plugins
 
 - TPM: Plugin management.
-- tmux-sensible: Sensible defaults.
 - Catppuccin/tmux: Mocha theme and status modules.
 
-No automatic session management plugin is used.
+Sensible defaults are set explicitly in the core and window modules instead of
+loading a plugin, so vi keys in the command prompt are not overridden.
+
+Session layout is restored by a declarative script, not a plugin.
 
 ### Initialization Order
 
@@ -44,13 +58,21 @@ Prefix: `M-Space`
 | Binding                 | Action               |
 | ----------------------- | -------------------- |
 | `Prefix + h/j/k/l`      | Navigate panes       |
+| `Ctrl + h/j/k/l`        | Navigate panes (forwards to vim) |
 | `Alt + Arrow`           | Resize panes         |
 | `Prefix + vertical bar` | Horizontal split     |
 | `Prefix + -`            | Vertical split       |
+| `Prefix + c`            | New window in current directory |
+| `Prefix + C`            | New named window     |
 | `Prefix + z`            | Toggle pane zoom     |
 | `Prefix + x`            | Kill pane            |
 | `Prefix + r`            | Reload configuration |
 | `Prefix + ,`            | Rename window        |
+| `Prefix + S`            | Restore session layout |
+| `Prefix + s`            | Open the session picker |
+
+Copy mode uses vi keys: `v` selects, `y` or `Enter` copies via OSC52,
+`C-v` toggles rectangle selection, `q` and `Escape` clear the selection.
 
 Splits inherit the current pane's working directory.
 
@@ -60,18 +82,43 @@ Window names are manually controlled.
 
 - Automatic renaming is disabled.
 - Application-driven renaming is disabled.
-- Catppuccin displays an icon based on the exact window name.
-- Unknown names use a fallback icon.
+- Catppuccin reads each window's `@icon`, set from `sessions.conf`.
+- Windows without `@icon` use the zsh glyph and name as fallbacks.
+
+## Session Layout
+
+`sessions.conf` defines the layout. Only a window name is mandatory:
+
+```text
+session "<name>" ["<dir>"]
+  window "<name>" [icon="<glyph>"] [dir="<dir>"] [run="<command>"]
+```
+
+`icon` falls back to the zsh glyph, `dir` defaults to the session directory, and `run` is sent once when the window is first created; omitting it leaves a plain zsh. Paths may use `~` or `$HOME`.
+
+`tmux-sessions.service` runs the layout script at graphical login after `sway-session.target`, so sessions are recreated after shutdown. The script only creates what is missing and never deletes sessions or windows. After renaming a live session or window, update `sessions.conf` to match so the next restore does not create a duplicate.
 
 ## Status Bar
 
 - Catppuccin Mocha.
-- Rounded window indicators.
+- Two-tone rounded window tabs with per-window icons and matching caps.
 - Transparent status background.
-- Directory module on the right.
+- Directory module on the right with the theme's default colors.
 - Empty left side.
 
 The directory display prefers the Git repository root and otherwise displays paths relative to HOME.
+
+## Terminal Integration
+
+Ghostty features that Catppuccin does not declare are appended in
+`60-statusbar.conf` after TPM loads: `extkeys`, `RGB`, `sync`, `hyperlinks`, and
+`osc7`. Extended keys give Neovim unambiguous modified-key sequences, which
+keeps the vim-aware `Ctrl+h/j/k/l` bindings predictable. `allow-passthrough on`
+lets pane programs use terminal features such as links and images directly.
+
+Activity monitoring is intentionally off. Your `btop`, `journalctl -f`, and
+`yazi` windows produce continuous output, so highlighting them as active would
+be constant noise.
 
 ## Dependencies
 
@@ -80,18 +127,26 @@ The directory display prefers the Git repository root and otherwise displays pat
 - Git
 - TPM
 - Catppuccin/tmux
-- tmux-sensible
+- systemd user session (`sway-session.target`)
 - Nerd Font glyph support
+- `realpath` and `mktemp` from coreutils (validation script)
 
 ## Validation
 
-Before deployment:
+Run the repeatable check before and after deployment:
 
-1. Validate the configuration with an isolated tmux server.
-2. Check shell syntax.
-3. Test icon matching and fallback behavior.
-4. Test directory display inside and outside Git repositories.
-5. Inspect the chezmoi diff.
-6. Compare the final configuration with the live setup.
+```bash
+~/.config/tmux/scripts/check.sh
+# Validate a staging directory instead of the deployed config:
+~/.config/tmux/scripts/check.sh ~/dotfiles/tmp-config/.config/tmux
+```
 
-Review the chezmoi source/target diff before deployment. Follow the explicit-approval requirement in the root `AGENTS.md`.
+It checks required files and shell syntax, loads the config in an isolated tmux
+server, runs the layout script twice to prove idempotency, and verifies the
+directory script. The isolated server is always killed afterward. It does not
+touch the live tmux server.
+
+Also inspect `@icon` rendering, the zsh fallback, and directory display inside
+and outside Git repositories by eye. Review the chezmoi source/target diff
+before deployment. Follow the explicit-approval requirement in the root
+`AGENTS.md`.
