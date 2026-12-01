@@ -86,10 +86,9 @@ In tmux, reload the configuration with `Alt+Space`, then `r`. Press
 `Alt+Space`, then `I` (uppercase) to install the plugins. Reload again once
 Catppuccin is installed.
 
-The session picker needs `fzf`. The `system:update` window uses `nm-online`
-from NetworkManager to wait for connectivity before starting `dnf`, and the
-`dotfiles:ai` window runs `opencode -c`. Install any missing commands before
-deploying the layout.
+The `system:update` window uses `nm-online` from NetworkManager to wait for
+connectivity before starting `dnf`, and the `dotfiles:ai` window runs
+`opencode -c`. Install any missing commands before deploying the layout.
 
 ### System-wide keyd configuration
 

@@ -20,11 +20,10 @@ Priorities:
 - `config.d/20-status-layout.conf`: Status line layout and window/directory text.
 - `config.d/30-navigation.conf`: Window options and pane bindings.
 - `config.d/40-input.conf`: Key tables, vi modes, and alerts.
-- `config.d/50-sessions.conf`: Layout restore and fzf session picker bindings.
+- `config.d/50-sessions.conf`: Layout restore binding.
 - `config.d/60-theme.conf`: Post-TPM tab styling and prefix indicator.
 - `sessions.conf`: Declarative session and window layout.
 - `scripts/sessions.sh`: Idempotent layout creation.
-- `scripts/session-picker.sh`: fzf session picker used by `Prefix + s`.
 - `scripts/directory.sh`: Git-aware directory display.
 - `scripts/check.sh`: Repeatable validation of files, syntax, declared icons,
   layout restore, directory display, and live server state.
@@ -71,7 +70,7 @@ Prefix: `M-Space`
 | `Prefix + r`            | Reload configuration |
 | `Prefix + ,`            | Rename window        |
 | `Prefix + S`            | Restore session layout (with confirmation) |
-| `Prefix + s`            | fzf session picker in a temporary window |
+| `Prefix + s`            | Default tmux session picker (`j`/`k` navigation) |
 
 Copy mode uses vi keys: `v` selects, `y` or `Enter` copies via OSC52,
 `C-v` toggles rectangle selection, `q` and `Escape` clear the selection.
@@ -170,7 +169,6 @@ noise.
 - tmux
 - Bash
 - Git
-- fzf (session picker)
 - TPM
 - Catppuccin/tmux
 - systemd user session (`sway-session.target`)
