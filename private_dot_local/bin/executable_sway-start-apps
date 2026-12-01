@@ -10,6 +10,13 @@ window_exists() {
   ' >/dev/null
 }
 
+# Normal urgency so these dismiss on their own; errors never stop startup.
+notify_workspace() {
+  local icon=$1 message=$2
+  timeout 2s notify-send --app-name=sway-start-apps --urgency=normal \
+    --icon="$icon" Workspace "$message" || true
+}
+
 # Firefox uses the system SOCKS5 proxy from dot_config/proxychains. A listening
 # socket is not enough: require a real 200 through it before opening a page.
 # YouTube is unreachable without the proxy in this environment.
@@ -42,14 +49,14 @@ launch() {
 
   printf 'Starting %s\n' "$app"
   if ! swaymsg -q "exec $command"; then
-    printf 'Sway could not launch %s\n' "$app" >&2
+    notify_workspace dialog-warning "$app could not be launched by Sway; continuing startup."
     return
   fi
 
   local deadline=$((SECONDS + 14))
   until window_exists "$pattern"; do
     if (( SECONDS >= deadline )); then
-      printf 'No %s window yet; continuing startup\n' "$app"
+      notify_workspace dialog-warning "No $app window detected yet; continuing startup."
       break
     fi
     sleep 1
@@ -61,7 +68,7 @@ deadline=$((SECONDS + 15))
 until timeout 2s nmcli -t -f STATE general | grep -q '^connected' &&
   timeout 2s bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; do
   if (( SECONDS >= deadline )); then
-    printf 'Network or Bluetooth is not ready; continuing startup\n'
+    notify_workspace dialog-warning "Network or Bluetooth is not ready; continuing startup."
     break
   fi
   sleep 1
@@ -71,7 +78,8 @@ launch Throne '^Throne$' 'gtk-launch Throne'
 if wait_for_proxy; then
   launch Firefox 'firefox$' firefox
 else
-  printf 'Proxy at 127.0.0.1:10808 did not return HTTP 200; skipping Firefox\n' >&2
+  notify_workspace dialog-warning "Proxy is not set; Firefox launched without a verified proxy."
+  launch Firefox 'firefox$' firefox
 fi
 launch Ghostty 'ghostty$' ghostty
 
@@ -88,3 +96,5 @@ launch Telegram 'telegram' "$telegram_command"
 launch Thunar '(?i)^thunar$' thunar
 launch KeePassXC 'KeePassXC$' keepassxc
 launch Steam '^steam$' steam
+
+notify_workspace computer 'Workspace is ready.'

@@ -123,13 +123,13 @@ The desktop startup service waits up to 15 seconds for a NetworkManager
 connection and a powered Bluetooth adapter. It starts Throne first, then waits
 up to 40 seconds for Firefox's system SOCKS5 proxy at `127.0.0.1:10808` to
 return HTTP 200 from `https://www.youtube.com` — a site unreachable directly
-here — before opening it; if the proxy never responds it skips Firefox and logs
-the reason, so a page cannot fail because the proxy was not ready. It
-then starts Ghostty,
-Telegram, Thunar, KeePassXC, and Steam, waiting briefly for each window before
-continuing and skipping apps that already have a window. Ghostty attaches to
-`system` through its own configuration. Steam is responsible for opening its
-Friends List.
+here. If that check fails or any app cannot launch or show a window, startup
+shows a normal-urgency warning but still launches the app and continues; no
+failure leaves later apps unstarted. It then starts Ghostty, Telegram, Thunar,
+KeePassXC, and Steam, waiting briefly for each window and skipping apps that
+already have one. Ghostty attaches to `system` through its own configuration.
+Steam is responsible for opening its Friends List. A final normal notification
+with a computer icon says the workspace is ready.
 
 When migrating from the old setup, run
 `systemctl --user disable ps4-controller.service wallpaper.timer` before
