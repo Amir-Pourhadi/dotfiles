@@ -61,6 +61,16 @@ def check_workspaces():
 def check_modes():
     config = (CONFIG / "sway/config.d/70-modes.conf").read_text()
     modes = set(re.findall(r'^mode "([^"]+)" \{$', config, re.M))
+    bindings = (CONFIG / "sway/config.d/60-bindings.conf").read_text()
+    power = r"set \$power_bind bindsym --locked --no-repeat XF86PowerOff exec ~/.local/bin/graceful-poweroff"
+    if not re.search(rf"^{power}$", bindings, re.M) or not re.search(r"^\$power_bind$", bindings, re.M):
+        raise SystemExit("The power binding must be defined and bound in 60-bindings.conf.")
+    blocks = dict(re.findall(r'^mode "([^"]+)" \{(.*?)^\}$', config, re.M | re.S))
+    if set(blocks) != modes:
+        raise SystemExit("Could not read every Sway mode block.")
+    for mode, block in blocks.items():
+        if "$power_bind" not in block:
+            raise SystemExit(f"Sway mode {mode} drops the power key binding.")
     helper = ast.parse((BIN / "executable_waybar-sway-mode").read_text())
     icons = next(
         ast.literal_eval(node.value)
