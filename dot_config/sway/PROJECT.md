@@ -157,9 +157,10 @@ The service uses the local Wallhaven settings described in `SETUP.md`.
 The power key runs `~/.local/bin/graceful-poweroff` in the default Sway
 binding mode. It shows a three-second,
 normal-urgency countdown. A second press before the deadline closes the
-countdown and shows a short cancellation confirmation. At the deadline the
-script closes the notification explicitly so Dunst's hover pause cannot hold
-it on screen.
+countdown and shows a short cancellation confirmation. The countdown,
+cancellation and abort notifications use shutdown, stop and error icons. At
+the deadline the script closes the notification explicitly so Dunst's hover
+pause cannot hold it on screen.
 
 The sequence stops desktop autostart, detaches tmux clients without
 persisting tmux state, closes Steam and the configured desktop apps in

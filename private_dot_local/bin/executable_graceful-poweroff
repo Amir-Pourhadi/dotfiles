@@ -62,7 +62,8 @@ log() {
 notify_countdown() {
   local id
   if id=$(timeout 2s notify-send --print-id --urgency=normal \
-    --app-name=graceful-poweroff --expire-time="$((COUNTDOWN * 1000))" \
+    --app-name=graceful-poweroff --icon=/usr/share/icons/Papirus/32x32/apps/system-shutdown.svg \
+    --expire-time="$((COUNTDOWN * 1000))" \
     "Power off" "$1") && [[ "$id" =~ ^[0-9]+$ ]]; then
     printf '%s\n' "$id" > "$notify_id_file"
     countdown_clock
@@ -85,11 +86,13 @@ close_countdown_notification() {
 # Normal urgency: the confirmation follows the usual 5s timeout and
 # disappears on its own, like every other notification.
 notify_cancel() {
-  timeout 2s notify-send --urgency=normal "Power off" "Power-off cancelled." || true
+  timeout 2s notify-send --app-name=graceful-poweroff --urgency=normal \
+    --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg "Power off" "Power-off cancelled." || true
 }
 
 notify_critical() {
-  timeout 2s notify-send --urgency=critical "Power off" "$1" || true
+  timeout 2s notify-send --app-name=graceful-poweroff --urgency=critical \
+    --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg "Power off" "$1" || true
 }
 
 countdown_clock() {
