@@ -92,6 +92,17 @@ def check_shutdown():
     )
 
 
+def check_startup_timeout():
+    service = (CONFIG / "systemd/user/desktop-startup.service").read_text()
+    match = re.search(r"^TimeoutStartSec=(\d+)(ms|us|ns|min|[smh])$", service, re.M)
+    if not match:
+        raise SystemExit("desktop-startup.service must set TimeoutStartSec.")
+    value, unit = match.groups()
+    seconds = int(value) * {"s": 1, "m": 60, "min": 60, "h": 3600, "ms": 1/1000, "us": 1/1000000, "ns": 1/1000000000}[unit]
+    if seconds < 240:
+        raise SystemExit("desktop-startup.service timeout is too short for the startup waits.")
+
+
 def check_session_shutdown_coverage():
     target = (CONFIG / "systemd/user/sway-session.target.d/desktop-services.conf").read_text()
     wants = set()
@@ -190,6 +201,7 @@ def main():
         tomllib.load(config)
     check_desktop()
     check_shutdown()
+    check_startup_timeout()
     check_session_shutdown_coverage()
     print("Passed: script syntax, Sway/Waybar integration, Starship TOML, and systemd configuration.")
 

@@ -6,5 +6,6 @@ After=sway-session.target waybar.service
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/sway-start-apps
+# 15s network/Bluetooth + 40s proxy + up to 14s and 2s per app.
 TimeoutStartSec=4min
 RemainAfterExit=yes
