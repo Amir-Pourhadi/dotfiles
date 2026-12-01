@@ -6,6 +6,8 @@ After=local-fs.target
 [Service]
 Type=simple
 
+# Adjust these to the deploying account before installing the unit.
+# Adjust these to the deploying account before installing the unit.
 User=amir
 Group=amir
 

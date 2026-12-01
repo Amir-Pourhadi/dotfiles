@@ -119,6 +119,34 @@ The flush unit runs when it stops during shutdown, before the resolver and
 proxy daemon stop. Inspect the last run with
 `journalctl -b -1 -u graceful-flush.service` after reboot.
 
+### Proxychains DNS daemon
+
+The daemon unit runs as a fixed user. Edit `User` and `Group` in
+`etc/systemd/system/proxychains4-daemon.service` to the deploying account
+before installing it, then install and enable it as documented in
+`dot_config/proxychains/PROJECT.md`.
+
+### keyd toggle
+
+The toggle script starts and stops keyd through `sudo`. Allow it without a
+password prompt:
+
+```bash
+printf 'amir ALL=(root) NOPASSWD: /usr/bin/systemctl start keyd, /usr/bin/systemctl stop keyd\n' |
+  sudo tee /etc/sudoers.d/keyd >/dev/null
+sudo chmod 0440 /etc/sudoers.d/keyd
+```
+
+Adjust the username for the deploying account.
+
+### Wallhaven file permissions
+
+Keep the real Wallhaven files private:
+
+```bash
+chmod 600 ~/.config/wallhaven/config ~/.config/wallhaven/env
+```
+
 ### Optional Wallhaven updates
 
 Keep existing `~/.config/wallhaven/config` and `env` files. On a fresh
