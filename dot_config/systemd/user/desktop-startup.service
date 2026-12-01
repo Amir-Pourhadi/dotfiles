@@ -6,5 +6,5 @@ After=sway-session.target waybar.service
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/sway-start-apps
-TimeoutStartSec=3min
+TimeoutStartSec=4min
 RemainAfterExit=yes

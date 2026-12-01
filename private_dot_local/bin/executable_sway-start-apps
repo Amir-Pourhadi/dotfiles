@@ -10,14 +10,21 @@ window_exists() {
   ' >/dev/null
 }
 
-# Firefox uses the system SOCKS5 proxy from dot_config/proxychains, so it must
-# wait for Throne's local listener instead of opening to a failed page.
+# Firefox uses the system SOCKS5 proxy from dot_config/proxychains. A listening
+# socket is not enough: require a real 200 through it before opening a page.
 proxy_ready() {
-  ss -H -ltn '( sport = :10808 )' 2>/dev/null | grep -q .
+  local code
+  [[ $(gsettings get org.gnome.system.proxy mode 2>/dev/null) == "'manual'" ]] || return 1
+  [[ $(gsettings get org.gnome.system.proxy.socks host 2>/dev/null) == "'127.0.0.1'" ]] || return 1
+  [[ $(gsettings get org.gnome.system.proxy.socks port 2>/dev/null) == 10808 ]] || return 1
+  code=$(timeout 8s curl --silent --show-error --connect-timeout 3 --max-time 6 \
+    --socks5-hostname 127.0.0.1:10808 --output /dev/null \
+    --write-out '%{http_code}' https://example.com 2>/dev/null) || return 1
+  [[ "$code" == 200 ]]
 }
 
 wait_for_proxy() {
-  local deadline=$((SECONDS + 30))
+  local deadline=$((SECONDS + 40))
   until proxy_ready; do
     if (( SECONDS >= deadline )); then
       return 1
@@ -63,7 +70,7 @@ launch Throne '^Throne$' 'gtk-launch Throne'
 if wait_for_proxy; then
   launch Firefox 'firefox$' firefox
 else
-  printf 'Proxy on 127.0.0.1:10808 is not ready; skipping Firefox\n' >&2
+  printf 'Proxy at 127.0.0.1:10808 did not return HTTP 200; skipping Firefox\n' >&2
 fi
 launch Ghostty 'ghostty$' ghostty
 
