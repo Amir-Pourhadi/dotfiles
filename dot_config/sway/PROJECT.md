@@ -152,8 +152,8 @@ The service uses the local Wallhaven settings described in `SETUP.md`.
 
 ## Graceful Shutdown
 
-The power key runs `~/.local/bin/graceful-poweroff` in every Sway binding
-mode. It shows a ten-second,
+The power key runs `~/.local/bin/graceful-poweroff` in the default Sway
+binding mode. It shows a three-second,
 normal-urgency countdown. A second press before the deadline closes the
 countdown and shows a short cancellation confirmation. At the deadline the
 script closes the notification explicitly so Dunst's hover pause cannot hold

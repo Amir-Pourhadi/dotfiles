@@ -67,5 +67,6 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Document the shutdown chain in `PROJECT.md` and `SETUP.md`.
 - [x] Install the initial system files and verify cancellation and short-press
   shutdown in a real session.
-- [ ] Deploy the updated timeout drop-ins and shutdown sequence. Verify a
+- [x] Deploy the updated timeout drop-ins and shutdown sequence. Verified a
   last-second cancel, the normal shutdown sequence, and the long-press fallback.
+- [x] Shorten the power-off countdown to three seconds.
