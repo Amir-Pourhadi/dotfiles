@@ -2,6 +2,13 @@
 
 set -euo pipefail
 
+fail() {
+  notify-send --app-name=Wallpaper --urgency=normal --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg \
+    Wallpaper "$1" || true
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
 wallpaper_dir="$HOME/Pictures/Wallpapers"
 mkdir -p -- "$wallpaper_dir"
 # Serialize direct invocations as well as systemd starts. Read the setting
@@ -10,11 +17,14 @@ exec 9>"$wallpaper_dir/.update.lock"
 flock 9
 
 config_dir="$HOME/.config/wallhaven"
+[[ -f "$config_dir/config" && -f "$config_dir/env" ]] ||
+  fail "Wallhaven settings are missing."
+
 source "$config_dir/config"
 source "$config_dir/env"
 
-: "${API_KEY:?Set API_KEY in the local Wallhaven configuration}"
-: "${PROXY:?Set PROXY in the local Wallhaven environment}"
+[[ -n "${API_KEY:-}" ]] || fail "Set API_KEY in the local Wallhaven configuration."
+[[ -n "${PROXY:-}" ]] || fail "Set PROXY in the local Wallhaven environment."
 
 search_args=(
   --data-urlencode 'apikey@-'
@@ -25,8 +35,7 @@ if [[ ${NSFW:-false} == true ]]; then
   search_args+=(--data-urlencode 'categories=001' --data-urlencode 'purity=001')
 else
   if ! [[ -v 'CATEGORIES[0]' ]]; then
-    printf 'No Wallhaven search categories configured.\n' >&2
-    exit 1
+    fail "No Wallhaven search categories configured."
   fi
   query="${CATEGORIES[RANDOM % ${#CATEGORIES[@]}]}"
   search_args+=(--data-urlencode 'categories=100' --data-urlencode 'purity=100')
@@ -39,8 +48,7 @@ response=$(printf '%s' "$API_KEY" | curl --fail --silent --show-error \
   --get "${search_args[@]}" 'https://wallhaven.cc/api/v1/search')
 url=$(jq -r '.data[]?.path | strings' <<< "$response" | shuf -n 1)
 if [[ -z "$url" ]]; then
-  printf 'No Wallhaven images matched the search.\n' >&2
-  exit 1
+  fail "No Wallhaven images matched the search."
 fi
 
 current="$wallpaper_dir/current"
@@ -58,6 +66,8 @@ cleanup() {
     if [[ -e "$previous" || -L "$previous" ]]; then
       if ! mv -fT -- "$previous" "$current"; then
         printf 'Could not restore the previous wallpaper from %s.\n' "$previous" >&2
+        notify-send --app-name=Wallpaper --urgency=normal --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg \
+          Wallpaper 'Could not restore the previous wallpaper.' || true
         return 1
       fi
     else
@@ -72,13 +82,11 @@ trap 'exit 143' TERM
 
 if ! aria2c -x 8 -s 8 --max-tries=2 --timeout=20 --all-proxy="$PROXY" \
     --summary-interval=0 -d "$download_dir" -o wallpaper "$url"; then
-  notify-send "Wallpaper" "Download failed. See journalctl --user -u wallpaper.service." || true
-  exit 1
+  fail "Download failed. See journalctl --user -u wallpaper.service."
 fi
 
 if [[ ! -s "$image" || $(file -b --mime-type -- "$image") != image/* ]]; then
-  printf 'Wallhaven did not return a usable image.\n' >&2
-  exit 1
+  fail "Wallhaven did not return a usable image."
 fi
 
 if [[ -e "$current" || -L "$current" ]]; then

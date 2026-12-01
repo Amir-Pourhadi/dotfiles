@@ -2,6 +2,12 @@
 
 set -euo pipefail
 
+notify() {
+  local icon=$1
+  shift
+  notify-send --app-name=keyd --urgency=normal --icon="$icon" keyd "$*" || true
+}
+
 action=start
 message=Enabled
 if systemctl is-active --quiet keyd; then
@@ -10,8 +16,8 @@ if systemctl is-active --quiet keyd; then
 fi
 
 if sudo systemctl "$action" keyd; then
-  notify-send "keyd" "$message"
+  notify ibus-keyboard "$message."
 else
-  notify-send "keyd" "Could not $action keyd"
+  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Could not $action keyd."
   exit 1
 fi

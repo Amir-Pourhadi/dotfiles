@@ -30,8 +30,13 @@ The main configuration defines:
 - Inter font and Catppuccin-inspired colors.
 - Notification sizing, spacing, borders, and progress bars.
 - Icon presentation and lookup paths. Icons resolve recursively through the
-  `Adwaita` and `AdwaitaLegacy` themes; the legacy `icon_path` fallback uses a
-  colon-separated list.
+  `Papirus` theme and scale between 48 and 96 px; the legacy `icon_path`
+  fallback also points at Papirus and uses a colon-separated list. Helpers pass
+  `--app-name` and a full-color Papirus icon so archived notifications remain
+  identifiable. Rules give Fedora's iconless volume notifications a colorful
+  speaker icon, muted ones a muted speaker. Papirus action icons painted with
+  `ColorScheme-Text` render gray, so notifications use its colored app/status
+  variants instead.
 - Notification history settings.
 - Fuzzel as the Dmenu interface.
 - Mouse actions for notification interaction.

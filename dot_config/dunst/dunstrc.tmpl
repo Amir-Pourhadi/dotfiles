@@ -46,12 +46,12 @@
     show_indicators = yes
 
     icon_position = left
-    min_icon_size = 32
-    max_icon_size = 64
+    min_icon_size = 48
+    max_icon_size = 96
     enable_recursive_icon_lookup = true
-    icon_theme = Adwaita,AdwaitaLegacy
+    icon_theme = Papirus
     # Legacy fallback; Dunst requires a colon-separated list here.
-    icon_path = /usr/share/icons/AdwaitaLegacy/16x16/legacy:/usr/share/icons/AdwaitaLegacy/22x22/legacy:/usr/share/icons/AdwaitaLegacy/24x24/legacy:/usr/share/icons/AdwaitaLegacy/32x32/legacy:/usr/share/icons/AdwaitaLegacy/48x48/legacy:/usr/share/icons/Adwaita/symbolic/status:/usr/share/icons/hicolor
+    icon_path = /usr/share/icons/Papirus/32x32/actions:/usr/share/icons/Papirus/32x32/apps:/usr/share/icons/Papirus/32x32/devices:/usr/share/icons/Papirus/32x32/panel
 
     sticky_history = yes
     history_length = 20
@@ -85,6 +85,15 @@
     foreground = "#cdd6f4"
     frame_color = "#f38ba8"
     timeout = 0
+
+# Fedora's volume helper sends no icon; give its notifications a colorful one.
+[volume]
+    summary = "Volume: *"
+    default_icon = /usr/share/icons/Papirus/48x48/apps/yast-sound.svg
+
+[volume_muted]
+    summary = "Volume: muted"
+    new_icon = notification-audio-volume-muted
 
 [notification_archive]
     script = "{{ .chezmoi.homeDir }}/.local/bin/dunst-archive"
