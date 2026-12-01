@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -uo pipefail
+set -euo pipefail
 
 # ----- Mode -----
 
@@ -32,7 +32,9 @@ declare -a ids=() names=() icons=() files=()
 
 for dir in "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications; do
   for file in "$dir"/*.desktop; do
-    [[ -f "$file" ]] && files+=("$file")
+    if [[ -f "$file" ]]; then
+      files+=("$file")
+    fi
   done
 done
 

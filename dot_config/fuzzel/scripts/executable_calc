@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Enter evaluates a new expression or copies a selected result.
+set -euo pipefail
+
 history=()
 while true; do
   out=$(for h in "${history[@]}"; do printf '%s\n' "$h"; done | fuzzel --dmenu --prompt "   ") || exit 0
-  [ -z "$out" ] && continue
+  if [[ -z "$out" ]]; then continue; fi
   if printf '%s\n' "${history[@]}" | grep -qxF -- "$out"; then
     printf '%s' "${out##* = }" | wl-copy
     exit 0
