@@ -15,7 +15,7 @@
 #   APP_LAYOUT_DEFAULT  layout index for unknown apps   (default 0)
 #   APP_LAYOUT_DEBUG    0 quiet, 1 log every decision   (default 0)
 
-set -u
+set -uo pipefailo pipefail
 
 DEFAULT_INDEX="${APP_LAYOUT_DEFAULT:-0}"
 DEBUG="${APP_LAYOUT_DEBUG:-0}"
@@ -104,7 +104,7 @@ on_layout() {
 # Keymap reloaded (config reload, keyboard plugged in): resync, then reapply.
 on_keymap() {
   sleep 0.3
-  current=$(read_layout)
+  current=$(read_layout || printf 0)
   set_layout "${layouts[$app]:-$DEFAULT_INDEX}"
 }
 

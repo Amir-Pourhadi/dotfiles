@@ -16,7 +16,7 @@
 #   GAME_WS_FULLSCREEN  yes or no                (default yes)
 #   GAME_WS_DEBUG       0 info, 1 debug, 2 trace (default 1)
 
-set -u
+set -uo pipefailo pipefail
 
 # ----- Settings -----
 WS="${GAME_WS_NAME:-8: Scratch}"
@@ -61,7 +61,7 @@ wait_for_sway() {
 
 # ----- Game Checks -----
 game_running()  { pgrep -f 'SteamLaunch AppId=' >/dev/null; }
-current_appid() { pgrep -af 'SteamLaunch AppId=' | grep -o 'AppId=[0-9]*' | head -n1; }
+current_appid() { pgrep -af 'SteamLaunch AppId=' | grep -o 'AppId=[0-9]*' | head -n1 || true; }
 
 # Print the parent pid of a process.
 parent_pid() {
