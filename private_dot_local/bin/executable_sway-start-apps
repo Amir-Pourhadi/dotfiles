@@ -10,6 +10,22 @@ window_exists() {
   ' >/dev/null
 }
 
+# Firefox uses the system SOCKS5 proxy from dot_config/proxychains, so it must
+# wait for Throne's local listener instead of opening to a failed page.
+proxy_ready() {
+  ss -H -ltn '( sport = :10808 )' 2>/dev/null | grep -q .
+}
+
+wait_for_proxy() {
+  local deadline=$((SECONDS + 30))
+  until proxy_ready; do
+    if (( SECONDS >= deadline )); then
+      return 1
+    fi
+    sleep 1
+  done
+}
+
 launch() {
   local app=$1 pattern=$2 command=$3
   if window_exists "$pattern"; then
@@ -43,9 +59,13 @@ until timeout 2s nmcli -t -f STATE general | grep -q '^connected' &&
   sleep 1
 done
 
-launch Ghostty 'ghostty$' ghostty
 launch Throne '^Throne$' 'gtk-launch Throne'
-launch Firefox 'firefox$' firefox
+if wait_for_proxy; then
+  launch Firefox 'firefox$' firefox
+else
+  printf 'Proxy on 127.0.0.1:10808 is not ready; skipping Firefox\n' >&2
+fi
+launch Ghostty 'ghostty$' ghostty
 
 telegram_command='gtk-launch org.telegram.desktop'
 for desktop_file in "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/org.telegram.desktop.*.desktop; do

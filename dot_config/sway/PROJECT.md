@@ -120,11 +120,14 @@ The game service logs at info level and leaves games' fullscreen state
 unchanged.
 
 The desktop startup service waits up to 15 seconds for a NetworkManager
-connection and a powered Bluetooth adapter. It then starts Ghostty, Throne,
-Firefox, Telegram, Thunar, KeePassXC, and Steam in that order, waiting briefly
-for each window before continuing. It skips apps that already have a window.
-Ghostty attaches to `system` through its own configuration. Steam is responsible
-for opening its Friends List.
+connection and a powered Bluetooth adapter. It starts Throne first, then waits
+up to 30 seconds for its SOCKS5 listener on `127.0.0.1:10808` before opening
+Firefox; if the proxy never appears it skips Firefox and logs the reason, so a
+page cannot fail because the proxy was not ready. It then starts Ghostty,
+Telegram, Thunar, KeePassXC, and Steam, waiting briefly for each window before
+continuing and skipping apps that already have a window. Ghostty attaches to
+`system` through its own configuration. Steam is responsible for opening its
+Friends List.
 
 When migrating from the old setup, run
 `systemctl --user disable ps4-controller.service wallpaper.timer` before
