@@ -42,11 +42,25 @@ fi
 
 # A skipped ExecCondition can still make the start job succeed. Check that
 # this invocation actually reached ExecStart, as well as the unit's result.
-if systemctl --user restart "$unit" &&
-  [[ -n "$before" ]] &&
-  after=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit") &&
-  [[ "$after" =~ ^[0-9]+$ ]] && (( after > 0 )) && [[ "$after" != "$before" ]] &&
-  [[ $(systemctl --user show -p Result --value "$unit") == success ]]; then
+# A missing or zero timestamp means the unit has never started before, so
+# only the restart and its result can be checked.
+if ! systemctl --user restart "$unit"; then
+  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
+  exit 1
+fi
+
+if [[ $(systemctl --user show -p Result --value "$unit") != success ]]; then
+  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
+  exit 1
+fi
+
+if [[ -z "$before" || "$before" == 0 ]]; then
+  notify /usr/share/icons/Papirus/32x32/apps/preferences-desktop-wallpaper.svg "NSFW $state."
+  exit 0
+fi
+
+after=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit")
+if [[ "$after" =~ ^[0-9]+$ ]] && (( after > 0 )) && [[ "$after" != "$before" ]]; then
   notify /usr/share/icons/Papirus/32x32/apps/preferences-desktop-wallpaper.svg "NSFW $state."
 else
   notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
