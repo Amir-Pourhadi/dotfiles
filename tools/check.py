@@ -92,6 +92,39 @@ def check_shutdown():
     )
 
 
+def check_session_shutdown_coverage():
+    target = (CONFIG / "systemd/user/sway-session.target.d/desktop-services.conf").read_text()
+    wants = set()
+    for line in target.splitlines():
+        if line.startswith("Wants="):
+            wants.update(line.partition("=")[2].split())
+
+    script = (BIN / "executable_graceful-poweroff").read_text()
+    match = re.search(r"^SERVICES=\(\n(.*?)^\)", script, re.M | re.S)
+    if not match:
+        raise SystemExit("Could not read the SERVICES list in graceful-poweroff.")
+    services = set(re.findall(r"^  (\S+)$", match.group(1), re.M))
+    # Dunst reports failures, tmux-sessions has no process, desktop-startup is
+    # stopped explicitly before the rest of the sequence.
+    allowed = {"dunst.service", "tmux-sessions.service", "desktop-startup.service"}
+    missing = wants - services - allowed
+    if missing:
+        raise SystemExit(
+            "Session units not covered by graceful-poweroff: " + ", ".join(sorted(missing))
+        )
+
+    startup = (BIN / "executable_sway-start-apps").read_text()
+    proxy = (CONFIG / "proxychains/proxychains.conf").read_text()
+    endpoint = re.search(r"^socks5 127\.0\.0\.1 (\d+)", proxy, re.M)
+    if not endpoint:
+        raise SystemExit("proxychains.conf has no local SOCKS5 endpoint.")
+    port = endpoint.group(1)
+    if f"127.0.0.1:{port}" not in startup or f"== {port} ]]" not in startup:
+        raise SystemExit("The startup proxy check and proxychains.conf use different ports.")
+    if "--socks5-hostname" not in startup or "== 200" not in startup:
+        raise SystemExit("Firefox must wait for HTTP 200 through the proxy.")
+
+
 def check_desktop():
     with tempfile.TemporaryDirectory(prefix="dotfiles-check-") as directory:
         home = Path(directory)
@@ -150,6 +183,7 @@ def main():
         tomllib.load(config)
     check_desktop()
     check_shutdown()
+    check_session_shutdown_coverage()
     print("Passed: script syntax, Sway/Waybar integration, Starship TOML, and systemd configuration.")
 
 
