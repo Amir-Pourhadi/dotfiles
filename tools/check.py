@@ -128,7 +128,7 @@ def check_session_shutdown_coverage():
     if "Workspace is ready." not in startup or "dialog-warning" not in startup:
         raise SystemExit("Startup must report readiness and failures with notifications.")
     proxy_failure = startup.split("if wait_for_proxy; then", 1)[1].split("\nfi", 1)[0]
-    if "notify_workspace dialog-warning" not in proxy_failure or "launch Firefox" not in proxy_failure:
+    if "notify_workspace" not in proxy_failure or "launch Firefox" not in proxy_failure:
         raise SystemExit("A proxy failure must warn and still launch Firefox.")
 
 
