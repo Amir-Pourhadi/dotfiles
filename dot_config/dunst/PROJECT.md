@@ -29,7 +29,9 @@ The main configuration defines:
 - Top-right notification placement.
 - Inter font and Catppuccin-inspired colors.
 - Notification sizing, spacing, borders, and progress bars.
-- Icon presentation and lookup paths.
+- Icon presentation and lookup paths. Icons resolve recursively through the
+  `Adwaita` and `AdwaitaLegacy` themes; the legacy `icon_path` fallback uses a
+  colon-separated list.
 - Notification history settings.
 - Fuzzel as the Dmenu interface.
 - Mouse actions for notification interaction.

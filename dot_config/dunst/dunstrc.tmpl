@@ -48,7 +48,10 @@
     icon_position = left
     min_icon_size = 32
     max_icon_size = 64
-    icon_path = /usr/share/icons/AdwaitaLegacy/16x16/legacy,/usr/share/icons/AdwaitaLegacy/22x22/legacy,/usr/share/icons/AdwaitaLegacy/24x24/legacy,/usr/share/icons/AdwaitaLegacy/32x32/legacy,/usr/share/icons/AdwaitaLegacy/48x48/legacy,/usr/share/icons/Adwaita/symbolic/status,/usr/share/icons/hicolor
+    enable_recursive_icon_lookup = true
+    icon_theme = Adwaita,AdwaitaLegacy
+    # Legacy fallback; Dunst requires a colon-separated list here.
+    icon_path = /usr/share/icons/AdwaitaLegacy/16x16/legacy:/usr/share/icons/AdwaitaLegacy/22x22/legacy:/usr/share/icons/AdwaitaLegacy/24x24/legacy:/usr/share/icons/AdwaitaLegacy/32x32/legacy:/usr/share/icons/AdwaitaLegacy/48x48/legacy:/usr/share/icons/Adwaita/symbolic/status:/usr/share/icons/hicolor
 
     sticky_history = yes
     history_length = 20
