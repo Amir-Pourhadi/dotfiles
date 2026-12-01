@@ -123,6 +123,8 @@ def check_session_shutdown_coverage():
         raise SystemExit("The startup proxy check and proxychains.conf use different ports.")
     if "--socks5-hostname" not in startup or "== 200" not in startup:
         raise SystemExit("Firefox must wait for HTTP 200 through the proxy.")
+    if "https://www.youtube.com" not in startup:
+        raise SystemExit("The proxy check must use an endpoint blocked without the proxy.")
 
 
 def check_desktop():

@@ -12,6 +12,7 @@ window_exists() {
 
 # Firefox uses the system SOCKS5 proxy from dot_config/proxychains. A listening
 # socket is not enough: require a real 200 through it before opening a page.
+# YouTube is unreachable without the proxy in this environment.
 proxy_ready() {
   local code
   [[ $(gsettings get org.gnome.system.proxy mode 2>/dev/null) == "'manual'" ]] || return 1
@@ -19,7 +20,7 @@ proxy_ready() {
   [[ $(gsettings get org.gnome.system.proxy.socks port 2>/dev/null) == 10808 ]] || return 1
   code=$(timeout 8s curl --silent --show-error --connect-timeout 3 --max-time 6 \
     --socks5-hostname 127.0.0.1:10808 --output /dev/null \
-    --write-out '%{http_code}' https://example.com 2>/dev/null) || return 1
+    --write-out '%{http_code}' https://www.youtube.com 2>/dev/null) || return 1
   [[ "$code" == 200 ]]
 }
 
