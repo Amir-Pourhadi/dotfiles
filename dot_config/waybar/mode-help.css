@@ -3,18 +3,6 @@
 
 #custom-sway-mode.default {
   color: #89b4fa;
-  background-color: #181825;
-  border-color: alpha(#89b4fa, 0.5);
-}
-
-#custom-sway-mode.panel-open {
-  /* Leave the badge's lower edge open where the helper draws the panel. */
-  background-color: @mode_help_background;
-  border-bottom-width: 0;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  padding-bottom: 1px;
-  transition: color 200ms ease, background-color 200ms ease;
 }
 
 #custom-sway-mode.go, #mode-help.go { color: #a6e3a1; }
@@ -30,7 +18,10 @@
 }
 
 #mode-help {
-  padding: 20px 12px 10px;
+  padding: 10px 12px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background-color: @mode_help_background;
 }
 
 #mode-help .mode-key {

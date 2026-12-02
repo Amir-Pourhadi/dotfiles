@@ -2,24 +2,14 @@
 
 import json
 import os
-import re
-import signal
 import subprocess
-import sys
-import threading
-from math import pi
 from pathlib import Path
 
 import gi
 
-gi.require_foreign("cairo")
-gi.require_version("Gdk", "3.0")
-gi.require_version("GLibUnix", "2.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-gi.require_version("Pango", "1.0")
-gi.require_version("PangoCairo", "1.0")
-from gi.repository import Gdk, GLib, GLibUnix, Gtk, GtkLayerShell, Pango, PangoCairo
+from gi.repository import GLib, Gtk, GtkLayerShell
 
 
 ICONS = {
@@ -32,131 +22,94 @@ ICONS = {
     "Run": "",
 }
 UNKNOWN_ICON = "󰋗"
+DOT = "•"
+DOT_COLOR = "#888888"  # Matches the #window color in waybar/style.css.
+
+# Fixed per-glyph padding keeps every mode the same width without Pango measurement.
+ICON_MARKUP = {
+    "": "\u2009\u2003",
+    "󰁔": "\u2009\u200a\u200a\u200a󰁔\u2002\u2009\u200a\u200a\u200a",
+    "": "\u2009\u2003",
+    "󰆾": "\u2009\u200a󰆾\u2002\u2009\u2009\u200a",
+    "󰖲": "\u2009\u200a\u200a\u200a󰖲\u2002\u2009\u200a\u200a\u200a",
+    "": "\u2009\u2003",
+    "": "\u2009\u200a\u2002\u2009\u2009\u200a",
+    "󰋗": "\u2009\u200a\u200a󰋗\u2002\u2009\u2009",
+}
+
+# Keep in sync with dot_config/sway/config.d/70-modes.conf and PROJECT.md.
+HELP = {
+    "Go": [
+        ("w", "Go to Web"),
+        ("t", "Go to Terminal"),
+        ("a", "Go to Chat"),
+        ("f", "Go to Files"),
+        ("m", "Go to Media"),
+        ("g", "Go to Games"),
+        ("o", "Go to Tools"),
+        ("s", "Go to Scratch"),
+    ],
+    "Open": [
+        ("w", "Browser"),
+        ("t", "Terminal"),
+        ("a", "Telegram"),
+        ("f", "File Manager"),
+        ("m", "MPV"),
+        ("g", "Steam"),
+        ("o", "Throne"),
+    ],
+    "Move": [
+        ("w", "Move to Web"),
+        ("t", "Move to Terminal"),
+        ("a", "Move to Chat"),
+        ("f", "Move to Files"),
+        ("m", "Move to Media"),
+        ("g", "Move to Games"),
+        ("o", "Move to Tools"),
+        ("s", "Move to Scratch"),
+    ],
+    "Window": [
+        ("w", "Close Window"),
+        ("f", "Toggle Fullscreen"),
+        ("s", "Toggle Floating"),
+        ("p", "Move to Scratchpad"),
+        ("e", "Toggle Split Direction"),
+        ("t", "Tabbed Layout"),
+        ("k", "Stacking Layout"),
+    ],
+    "Utils": [
+        ("n", "Update Wallpaper"),
+        ("s", "Toggle NSFW"),
+        ("k", "Toggle Keyd"),
+    ],
+    "Run": [
+        ("␣", "Applications"),
+        ("c", "Calculator"),
+        ("f", "Find Files"),
+        ("g", "Games"),
+        ("v", "Clipboard History"),
+        ("w", "Window Switcher"),
+        ("e", "Emoji Picker"),
+        ("n", "Notifications"),
+    ],
+}
+
 HELP_DELAY_MS = 2000
-MORPH_DURATION_US = 300_000
-BADGE_WIDTH = 128  # Content width plus both borders in Waybar's style.css.
-PANEL_RADIUS = 10
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-SWAY_CONFIG = CONFIG_HOME / "sway/config.d"
 
 
-def badge_icons():
-    layout = Pango.Layout.new(PangoCairo.FontMap.get_default().create_context())
-    font = Pango.FontDescription.from_string("Maple Mono NF Bold")
-    font.set_absolute_size(20 * Pango.SCALE)  # Match Waybar's style.css.
-    layout.set_font_description(font)
-    metrics = {}
-    for icon in (*ICONS.values(), UNKNOWN_ICON):
-        layout.set_text(icon, -1)
-        ink, advance = layout.get_pixel_extents()
-        metrics[icon] = (ink.x + ink.width / 2, advance.width)
-
-    center, width = metrics[ICONS["default"]]
-    # Scoped em spaces move the visible glyph without moving the label origin.
-    def space(pixels):
-        return f'<span size="{pixels * 5}%">\u2003</span>' if pixels else ""
-
-    markup = {}
-    for icon, (ink_center, advance) in metrics.items():
-        inset = max(0, round(3 + center - ink_center))
-        gap = 3 + width + 20 - inset - advance
-        markup[icon] = f"{space(inset)}{icon}{space(max(0, gap))}"
-    return markup
-
-
-def describe(command, workspaces):
-    for prefix, label in (
-        ("workspace $ws_", "Go to"),
-        ("move container to workspace $ws_", "Move to"),
-    ):
-        if command.startswith(prefix):
-            workspace = command.removeprefix(prefix)
-            return f"{label} {workspaces.get(workspace, workspace)}"
-    if command.startswith("exec $fz/"):
-        launcher = command.removeprefix("exec $fz/")
-        return {
-            "apps": "Application launcher",
-            "calc": "Calculator",
-            "clip": "Clipboard history",
-            "emoji": "Emoji picker",
-            "files": "Find files",
-            "games": "Game launcher",
-            "notif": "Notifications",
-            "windows": "Window switcher",
-        }.get(launcher, launcher.capitalize())
-    return {
-        "exec $web": "Browser",
-        "exec $term": "Terminal",
-        "exec $chat": "Telegram",
-        "exec $files": "File manager",
-        "exec $media": "mpv",
-        "exec $game": "Steam",
-        "exec $tools": "Throne",
-        "exec fuzzel": "Application launcher",
-        "kill": "Close window",
-        "fullscreen toggle": "Toggle fullscreen",
-        "floating toggle": "Toggle floating",
-        "move scratchpad": "Move to scratchpad",
-        "layout toggle split": "Toggle split direction",
-        "layout tabbed": "Tabbed layout",
-        "layout stacking": "Stacking layout",
-        "exec systemctl --user start --no-block wallpaper.service": "Update wallpaper",
-        "exec ~/.local/bin/toggle-nsfw": "Toggle wallpaper NSFW setting",
-        "exec ~/.local/bin/toggle-keyd": "Toggle keyd",
-    }.get(command, command)
-
-
-def load_help():
-    workspace_config = (SWAY_CONFIG / "40-workspaces.conf").read_text()
-    workspaces = {
-        name: re.sub(r"^\d+:\s*", "", label)
-        for name, label in re.findall(r'^set \$ws_(\w+)\s+"([^"]+)"', workspace_config, re.M)
-    }
-    mode_config = (SWAY_CONFIG / "70-modes.conf").read_text()
-    mode_help = {}
-    for mode, bindings in re.findall(r'^mode "([^"]+)" \{\n(.*?)^\}', mode_config, re.M | re.S):
-        rows = []
-        for key, action in re.findall(r"^\s*bindsym --to-code (\S+) (.+)$", bindings, re.M):
-            command = action.split(", mode ", 1)[0]
-            if key.lower() != "escape":
-                rows.append(("␣" if key == "space" else key, describe(command, workspaces)))
-        mode_help[mode] = rows
-    return mode_help
-
-
-def read_events(stream, on_mode, on_reload, quit_loop):
+def read_events(stream, _condition, on_mode, loop):
+    line = stream.readline()
+    if not line:
+        loop.quit()  # Let Waybar restart the helper when its event stream dies.
+        return False
     try:
-        for line in stream:
-            event = json.loads(line)
-            if event.get("change") == "reload" and "current" in event:
-                GLib.idle_add(on_reload)
-            elif "change" in event and "current" not in event:
-                GLib.idle_add(on_mode, event["change"])
-    finally:
-        GLib.idle_add(quit_loop)
-
-
-def bar_monitor():
-    display = Gdk.Display.get_default()
-    if display.get_n_monitors() == 1:
-        return display.get_monitor(0)
-
-    name = os.environ.get("WAYBAR_OUTPUT_NAME")
-    if not name:
-        return None
-    try:
-        reply = subprocess.check_output(["swaymsg", "-rt", "get_outputs"], text=True, timeout=1)
-    except (subprocess.SubprocessError, OSError):
-        return None
-    for output in json.loads(reply):
-        if output["name"] == name and output["active"]:
-            rect = output["rect"]
-            for index in range(display.get_n_monitors()):
-                monitor = display.get_monitor(index)
-                geometry = monitor.get_geometry()
-                if (geometry.x, geometry.y) == (rect["x"], rect["y"]):
-                    return monitor
-    return None
+        event = json.loads(line)
+    except (ValueError, UnicodeDecodeError):
+        return True
+    if "change" in event:
+        on_mode(event["change"])
+    return True
 
 
 class ModePanel:
@@ -172,7 +125,8 @@ class ModePanel:
         GtkLayerShell.set_layer(self.window, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_anchor(self.window, GtkLayerShell.Edge.TOP, True)
         GtkLayerShell.set_anchor(self.window, GtkLayerShell.Edge.LEFT, True)
-        # Zone 0 places the panel below Waybar without reserving more space.
+        GtkLayerShell.set_margin(self.window, GtkLayerShell.Edge.TOP, 8)
+        GtkLayerShell.set_margin(self.window, GtkLayerShell.Edge.LEFT, 8)
         GtkLayerShell.set_exclusive_zone(self.window, 0)
         GtkLayerShell.set_keyboard_mode(self.window, GtkLayerShell.KeyboardMode.NONE)
 
@@ -181,96 +135,11 @@ class ModePanel:
         Gtk.StyleContext.add_provider_for_screen(
             self.window.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
-        self.open_progress = 1.0
-        self.tick_id = None
-        self.closing = False
-
-    def draw_panel(self, grid, cr):
-        progress = self.open_progress
-        if progress == 0:
-            return True
-
-        expansion = progress * progress * (3 - 2 * progress)
-        # Taper the small curved join down to the seam as the panel disappears.
-        tip = min(20 * expansion, 1)
-        left = 0.5
-        seam = BADGE_WIDTH - 0.5
-        right = seam + 6 * tip + expansion * (grid.get_allocated_width() - BADGE_WIDTH - 6)
-        bottom = 7 * tip + expansion * (grid.get_allocated_height() - 7.5)
-        radius = 3 * tip + expansion * (PANEL_RADIUS - 3)
-        shoulder = radius + 0.5 * tip
-
-        # Fill closes the outline across the seam; stroke leaves that edge open.
-        cr.move_to(seam, 0)
-        cr.curve_to(seam, radius * 0.55, seam + radius * 0.45, shoulder, seam + radius, shoulder)
-        cr.line_to(right - radius, shoulder)
-        cr.arc(right - radius, shoulder + radius, radius, -pi / 2, 0)
-        cr.line_to(right, bottom - radius)
-        cr.arc(right - radius, bottom - radius, radius, 0, pi / 2)
-        cr.line_to(left + radius, bottom)
-        cr.arc(left + radius, bottom - radius, radius, pi / 2, pi)
-        cr.line_to(left, 0)
-
-        style = grid.get_style_context()
-        _, background = style.lookup_color("mode_help_background")
-        Gdk.cairo_set_source_rgba(cr, background)
-        cr.fill_preserve()
-        Gdk.cairo_set_source_rgba(cr, style.get_color(Gtk.StateFlags.NORMAL))
-        cr.set_line_width(1)
-        if progress == 1:
-            cr.stroke()
-            return False  # Let GTK draw the shortcut rows normally.
-
-        cr.stroke_preserve()
-        cr.clip()
-        if progress > 0.55:
-            # Fade the labels without scaling them as the outline changes.
-            cr.push_group()
-            for child in grid.get_children():
-                grid.propagate_draw(child, cr)
-            cr.pop_group_to_source()
-            cr.paint_with_alpha((progress - 0.55) / 0.45)
-        return True
-
-    def animate(self, grid, target, on_done=None):
-        if self.tick_id is not None:
-            grid.remove_tick_callback(self.tick_id)
-            self.tick_id = None
-
-        start = self.open_progress
-        duration = MORPH_DURATION_US * abs(target - start)
-        if not duration or not grid.get_settings().get_property("gtk-enable-animations"):
-            self.open_progress = target
-            if on_done is not None:
-                on_done()
-            return
-
-        start_time = None
-
-        def tick(widget, clock, _data):
-            nonlocal start_time
-            now = clock.get_frame_time()
-            if start_time is None:
-                start_time = now
-            fraction = min((now - start_time) / duration, 1.0)
-            self.open_progress = start + (target - start) * fraction
-            widget.queue_draw()
-            if fraction < 1:
-                return GLib.SOURCE_CONTINUE
-
-            self.tick_id = None
-            if on_done is not None:
-                on_done()
-            return GLib.SOURCE_REMOVE
-
-        self.tick_id = grid.add_tick_callback(tick, None)
 
     def show(self, mode, rows):
         grid = Gtk.Grid(column_spacing=12, row_spacing=6)
         grid.set_name("mode-help")
         grid.get_style_context().add_class(mode.lower())
-        grid.set_size_request(BADGE_WIDTH + 2 * PANEL_RADIUS + 2, -1)
-        grid.connect("draw", self.draw_panel)
         for index, (key, action) in enumerate(rows):
             keycap = Gtk.Label(label=key, xalign=0.5, yalign=0.5)
             keycap.get_style_context().add_class("mode-key")
@@ -278,58 +147,41 @@ class ModePanel:
             label.get_style_context().add_class("mode-action")
             grid.attach(keycap, 0, index, 1, 1)
             grid.attach(label, 1, index, 1, 1)
-
-        self.open_progress = 0.0
-        GtkLayerShell.set_monitor(self.window, bar_monitor())
         self.window.add(grid)
-        self.animate(grid, 1.0)
         self.window.show_all()
 
     def hide(self, on_done):
-        if self.closing:
-            return
         grid = self.window.get_child()
-        if grid is None:
-            on_done()
-            return
-
-        def finish():
-            self.window.hide()
+        self.window.hide()
+        if grid is not None:
             grid.destroy()
-            self.closing = False
-            on_done()
-
-        self.closing = True
-        self.animate(grid, 0.0, finish)
+        on_done()
 
 
 def main():
-    mode_help = load_help()
-    icons = badge_icons()
     gtk_ready, _ = Gtk.init_check([])
     panel = ModePanel() if gtk_ready and GtkLayerShell.is_supported() else None
     loop = GLib.MainLoop()
     show_timer = 0
     current_mode = "default"
 
-    def update_badge(mode, panel_open=False):
-        label = "Fedora" if mode == "default" else mode
-        text = icons[ICONS.get(mode, UNKNOWN_ICON)] + GLib.markup_escape_text(label)
-        classes = [mode.lower(), "panel-open"] if panel_open else [mode.lower()]
+    def update_badge(mode):
+        separator = f'<span size="100%" color="{DOT_COLOR}">{DOT}</span>'
+        text = ICON_MARKUP[ICONS.get(mode, UNKNOWN_ICON)] + separator
+        classes = [mode.lower()]
         try:
             print(json.dumps({"text": text, "class": classes}), flush=True)
         except BrokenPipeError:
             loop.quit()
 
+    def update_closed_badge():
+        update_badge(current_mode)
+
     def show_help(mode, rows):
         nonlocal show_timer
         show_timer = 0
         panel.show(mode, rows)
-        update_badge(mode, panel_open=True)
         return GLib.SOURCE_REMOVE
-
-    def update_closed_badge():
-        update_badge(current_mode)
 
     def on_mode(mode):
         nonlocal show_timer, current_mode
@@ -337,43 +189,32 @@ def main():
         if show_timer:
             GLib.source_remove(show_timer)
             show_timer = 0
-
         if panel is not None:
             panel.hide(update_closed_badge)
         else:
             update_closed_badge()
-
-        rows = mode_help.get(mode, [])
+        rows = HELP.get(mode, [])
         if panel is not None and rows:
             show_timer = GLib.timeout_add(HELP_DELAY_MS, show_help, mode, rows)
         return GLib.SOURCE_REMOVE
 
-    def on_reload():
-        nonlocal mode_help
-        try:
-            updated_help = load_help()
-        except OSError as error:
-            print(f"waybar-sway-mode: could not reload bindings: {error}", file=sys.stderr)
-            return GLib.SOURCE_REMOVE
-        if updated_help != mode_help:
-            mode_help = updated_help
-            on_mode(current_mode)
-        return GLib.SOURCE_REMOVE
-
-    # Sway reports successful config reloads through the workspace event stream.
     subscription = subprocess.Popen(
-        ["stdbuf", "-oL", "swaymsg", "-rmt", "subscribe", '["mode","workspace"]'],
-        stdout=subprocess.PIPE, text=True,
+        ["swaymsg", "-rmt", "subscribe", '["mode"]'],
+        stdout=subprocess.PIPE, bufsize=0,
     )
-    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
+    GLib.io_add_watch(
+        subscription.stdout,
+        GLib.PRIORITY_DEFAULT,
+        GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR,
+        read_events,
+        on_mode,
+        loop,
+    )
     try:
         result = subprocess.check_output(
             ["swaymsg", "-rt", "get_binding_state"], text=True, timeout=3,
         )
         GLib.idle_add(on_mode, json.loads(result)["name"])
-        threading.Thread(
-            target=read_events, args=(subscription.stdout, on_mode, on_reload, loop.quit), daemon=True,
-        ).start()
         loop.run()
     finally:
         subscription.terminate()
