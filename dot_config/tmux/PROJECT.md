@@ -75,6 +75,10 @@ Prefix: `M-Space`
 Copy mode uses vi keys: `v` selects, `y` or `Enter` copies via OSC52,
 `C-v` toggles rectangle selection, `q` and `Escape` clear the selection.
 
+`get-clipboard request` makes applications that ask for the clipboard (such as
+OpenCode's paste binding) receive the client's system clipboard. tmux 3.8
+defaults to its own paste buffer, which would paste stale content instead.
+
 Splits inherit the current pane's working directory.
 
 ## Window Management
