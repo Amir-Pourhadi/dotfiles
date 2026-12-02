@@ -62,15 +62,43 @@ def check_modes():
     config = (CONFIG / "sway/config.d/70-modes.conf").read_text()
     modes = set(re.findall(r'^mode "([^"]+)" \{$', config, re.M))
     helper = ast.parse((BIN / "executable_waybar-sway-mode").read_text())
-    icons = next(
-        ast.literal_eval(node.value)
-        for node in helper.body
-        if isinstance(node, ast.Assign)
-        and any(isinstance(target, ast.Name) and target.id == "ICONS" for target in node.targets)
-    )
+
+    def literal(name):
+        return next(
+            ast.literal_eval(node.value)
+            for node in helper.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+        )
+
+    icons = literal("ICONS")
+    markup = literal("ICON_MARKUP")
+    help_rows = literal("HELP")
+    unknown = literal("UNKNOWN_ICON")
+    dot_color = literal("DOT_COLOR")
+
+    def displayed_keys(text):
+        result = {}
+        for mode, bindings in re.findall(r'^mode "([^"]+)" \{\n(.*?)^\}', text, re.M | re.S):
+            keys = []
+            for key, action in re.findall(r"^\s*bindsym --to-code (\S+) (.+)$", bindings, re.M):
+                if key.lower() == "escape":
+                    continue
+                command = action.split(", mode ", 1)[0]
+                # Space as a Terminal alias is intentionally left out of the popup.
+                if key == "space" and (
+                    command == "workspace $ws_term"
+                    or command == "move container to workspace $ws_term"
+                    or command == "exec $term"
+                ):
+                    continue
+                keys.append("␣" if key == "space" else key)
+            result[mode] = keys
+        return result
+
     css = (CONFIG / "waybar/mode-help.css").read_text()
     for selector, expected in (
-        ("custom-sway-mode", {"default", "panel-open"} | {mode.lower() for mode in modes}),
+        ("custom-sway-mode", {"default"} | {mode.lower() for mode in modes}),
         ("mode-help", {mode.lower() for mode in modes}),
     ):
         classes = set(re.findall(rf"#{selector}\.([\w-]+)", css))
@@ -78,6 +106,19 @@ def check_modes():
             raise SystemExit(f"Sway modes and #{selector} CSS classes differ.")
     if set(icons) != modes | {"default"}:
         raise SystemExit("Sway modes and the Waybar helper icon mappings differ.")
+    if set(help_rows) != modes:
+        raise SystemExit("Sway modes and the static Waybar help table differ.")
+    if set(markup) != set(icons.values()) | {unknown}:
+        raise SystemExit("Waybar helper icon markup and icon mappings differ.")
+    for mode, keys in displayed_keys(config).items():
+        if [row[0] for row in help_rows.get(mode, [])] != keys:
+            raise SystemExit(f"Waybar help shortcuts for {mode} differ from Sway bindings.")
+    window_color = re.search(
+        r"#window\s*\{[^}]*?color:\s*(#[0-9a-fA-F]{6})",
+        (CONFIG / "waybar/style.css").read_text(), re.S,
+    )
+    if not window_color or window_color.group(1).lower() != dot_color.lower():
+        raise SystemExit("Waybar helper dot color differs from the window title color.")
 
 
 def check_shutdown():

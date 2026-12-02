@@ -80,22 +80,38 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 - 24-hour format with seconds (`HH:MM:SS`), refreshed once per second.
 - Full date displayed in the tooltip.
-- Pill matches the idle mode badge's dimensions and shape.
+- Plain time with a dot separator and equal spacing; fixed width so the tray stays put.
 
 ### custom/sway-mode
 
-Shows a blue Fedora badge at idle and replaces it with the active mode's icon
-and name. Each icon is centered on the idle Fedora icon, and all labels start
-at the same position. The fixed-width pill animates its color without moving
-the workspace buttons. After two seconds, the click-through panel
-expands from the pill's curved outline and fades in the shortcut rows.
-The badge and panel use Catppuccin Mocha, with a distinct accent for each mode.
-When Sway leaves or switches modes, the shortcuts fade and the panel folds back
-into the pill before the badge updates. Both animations follow GTK's animation
-setting. Escape still exits the mode, but it is omitted from the shortcut list.
-The helper reads the bindings directly from Sway's config at startup and
-after Sway reloads it, displaying `␣` for Space and workspace names without
-their numbers.
+Shows a blue Fedora icon at idle and replaces it with the active mode's icon.
+Mode names are not displayed. The icon sits directly on the bar, followed by
+a dot in the window title color with equal spacing on both sides. Its color
+changes without moving the workspace buttons. After two seconds, a separate
+click-through box appears below the bar with the shortcut rows.
+The box sits 8 px from the left edge and 8 px below the bar.
+The icon and panel use Catppuccin Mocha, with a distinct accent for each mode.
+When Sway leaves or switches modes, the box closes before the icon updates.
+Escape still exits the mode, but it is omitted from the shortcut list.
+Shortcut rows come from a static table in the helper, using `␣` for Space.
+
+### Mode help table
+
+The helper's `HELP` dictionary lists the shortcuts shown in each popup. The
+Space binding for Terminal is intentionally omitted.
+
+| Mode | Shortcuts |
+| --- | --- |
+| Go | w, t, a, f, m, g, o, s (workspaces) |
+| Open | w, t, a, f, m, g, o (launchers) |
+| Move | w, t, a, f, m, g, o, s (workspaces) |
+| Window | w, f, s, p, e, t, k |
+| Utils | n, s, k |
+| Run | ␣, c, f, g, v, w, e, n |
+
+When adding or deleting a Sway mode, update this section and the helper's
+`HELP` dictionary together. `tools/check.py` checks the mode names and the
+displayed key sequences against the Sway bindings.
 
 ## Appearance
 
@@ -113,7 +129,7 @@ The current visual design is intentional. Do not replace colors or adjust typogr
 
 - Waybar
 - Sway
-- Python 3 with `python3-gobject`, `python3-cairo`, and `gtk-layer-shell` for mode help
+- Python 3 with `python3-gobject` and `gtk-layer-shell` for mode help
 - Maple Mono NF
 - Inter
 - Nerd Font glyph support
