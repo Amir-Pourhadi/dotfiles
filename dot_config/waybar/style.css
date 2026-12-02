@@ -62,7 +62,7 @@ window#waybar {
 }
 
 #tray {
-  padding: 0 12px;
+  padding: 0 15px 0 12px;
 }
 
 #custom-sway-mode,
@@ -80,17 +80,28 @@ window#waybar {
 }
 
 #clock {
-  margin-left: 4px;
+  /* Dot separator with the same spacing on each side; fixed time width. */
+  min-width: 96px;
+  padding: 0 8px 0 21px;
   color: #dddddd;
-  border-color: rgba(255, 255, 255, 0.35);
+  background-color: transparent;
+  background-image: radial-gradient(circle, #888888 2.5px, transparent 3px);
+  background-size: 6px 6px;
+  background-position: left center;
+  background-repeat: no-repeat;
+  border: 0;
+  border-radius: 0;
 }
 
 #custom-sway-mode {
-  /* Keep the original Fedora position and the same 128px outer width. */
-  margin-right: 6px;
-  min-width: 118px;
-  padding-left: 8px;
-  background-color: @mode_help_background;
+  /* Fixed content width keeps workspace icons still when modes change. */
+  min-width: 48px;
+  padding: 0 0 0 8px;
+  margin-right: 2px;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  transition: color 200ms ease;
 }
 
 tooltip {
