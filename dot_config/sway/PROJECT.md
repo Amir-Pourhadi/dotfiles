@@ -99,9 +99,59 @@ Custom modes are defined in `70-modes.conf`, including:
 - Window
 - Utils
 - Run
+- Media
 
 The Run mode integrates with Fuzzel and its scripts, including the game launcher
 on `g`.
+
+### Media Mode
+
+Media mode opens on `$mod+p`. `space` toggles play/pause on the auto-discovered
+player: a playing player is paused, otherwise the most recently controlled
+player (or a paused player) is resumed. `p` and `Shift+p` open a Fuzzel picker
+to play or pause a specific player. A green play icon, yellow pause icon, or
+red stop icon shows each player's current state. All Media pickers sort by app
+name and use `App · Song — Artist` when track details are available.
+
+| Key | Action |
+| --- | --- |
+| `Shift+l` / `Shift+h` | Next / previous track |
+| `x` | Stop |
+| `h` / `l` | Seek backward / forward 10 seconds |
+| `i` | Show track details |
+| `o` / `s` | Cycle loop mode / toggle shuffle |
+| `c` | Copy the track link, when available |
+| `m` | Pick an app to mute or unmute |
+| `Escape` | Exit |
+
+`media-control` remembers the last controlled player in
+`$XDG_RUNTIME_DIR/sway-media-last`. When several players are playing or paused,
+it favors mpv, then Firefox, Chrome, or Chromium, then Telegram, then
+other players. Seeking requires MPRIS `CanSeek` and a positive track length.
+Global media playback bindings still call `playerctl` directly.
+
+Track notifications show the song in the title and any distinct artist and
+album names in the body. The helper waits up to two seconds for usable cover
+art, then shows the shared music icon. Circular covers are cached per track
+for the login session.
+The watcher caches late artwork silently for the next play. It polls titles
+and artists, ignores changes to duration alone, and deduplicates automatic and
+skip notifications per player. When a playing or paused player hides its
+metadata, both pickers can label the cached title and artist as “last seen.”
+If there is no title when `i` is pressed, the notification uses the app name.
+Media actions and picker states use the
+[shared Catppuccin icons](../../PROJECT.md#desktop-notification-icons).
+
+`m` opens a Fuzzel picker to mute or unmute an app. It lists open playback
+streams from `pactl`, so games and other apps appear even without MPRIS or music
+playing. If app metadata is missing, the picker uses the audio node's name or
+description when available. It shows a green speaker when any stream is
+unmuted and a red crossed-out speaker when all streams are muted. Selecting an
+app toggles all its current streams. The picker adds the track title and artist
+when it can match the app to a media player. Apps without an open audio stream
+won't appear. Mute confirmations use the same speaker icons as the picker.
+
+### Open Mode
 
 Open mode uses the same keys as Go for workspace-targeted apps: `w` web,
 `t` terminal, `a` chat, `f` files, `m` media, `g` game, and `o` tools. Those
@@ -120,7 +170,8 @@ package. The hook imports the Wayland and Sway environment into systemd and
 D-Bus before starting `sway-session.target`, and stops the target when Sway exits.
 The target drop-in in `dot_config/systemd/user/` starts Dunst, Waybar, awww,
 the wallpaper timer, the PS4 controller daemon, `app-layout.service`,
-`game-workspace.service`, `desktop-startup.service`, and `tmux-sessions.service`.
+`media-track-watch.service`, `game-workspace.service`,
+`desktop-startup.service`, and `tmux-sessions.service`.
 The game service logs at info level and leaves games' fullscreen state
 unchanged.
 
@@ -198,6 +249,7 @@ The configuration relies on:
 - wl-clipboard
 - cliphist
 - playerctl
+- Python 3 with `python3-gobject` and GdkPixbuf for circular cover art
 - pactl
 - brightnessctl
 - grimshot

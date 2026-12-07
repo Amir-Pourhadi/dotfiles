@@ -20,6 +20,7 @@ ICONS = {
     "Window": "󰖲",
     "Utils": "",
     "Run": "",
+    "Media": "",
 }
 UNKNOWN_ICON = "󰋗"
 DOT = "•"
@@ -34,6 +35,7 @@ ICON_MARKUP = {
     "󰖲": "\u2009\u200a\u200a\u200a󰖲\u2002\u2009\u200a\u200a\u200a",
     "": "\u2009\u2003",
     "": "\u2009\u200a\u2002\u2009\u2009\u200a",
+    "": "\u2009\u2003",
     "󰋗": "\u2009\u200a\u200a󰋗\u2002\u2009\u2009",
 }
 
@@ -91,6 +93,21 @@ HELP = {
         ("w", "Window Switcher"),
         ("e", "Emoji Picker"),
         ("n", "Notifications"),
+    ],
+    "Media": [
+        ("␣", "Play / Pause"),
+        ("p", "Play (pick player)"),
+        ("P", "Pause (pick player)"),
+        ("L", "Next Track"),
+        ("H", "Previous Track"),
+        ("x", "Stop"),
+        ("h", "Seek Back 10s"),
+        ("l", "Seek Forward 10s"),
+        ("i", "Track Info"),
+        ("o", "Cycle Loop Mode"),
+        ("s", "Toggle Shuffle"),
+        ("c", "Copy Track Link"),
+        ("m", "Mute / Unmute App"),
     ],
 }
 

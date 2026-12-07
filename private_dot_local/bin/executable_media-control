@@ -1,0 +1,511 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Remember the last controlled player so `play-pause` can resume it when
+# nothing is currently playing. The runtime directory resets at logout.
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+last_file="$runtime_dir/sway-media-last"
+track_dir="$runtime_dir/media-track-notified"
+cover_dir="$runtime_dir/media-cover"
+circle_bin="${MEDIA_COVER_CIRCLE:-$HOME/.local/bin/media-cover-circle}"
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+music_icon="$icon_dir/music.svg"
+warning_icon="$icon_dir/warning.svg"
+[[ -r $music_icon ]] || music_icon=audio-x-generic
+
+notify_icon() {
+  local icon=$1 title=$2 body=${3:-}
+  # Use the SVGs' own colors rather than the notification daemon's icon theme.
+  if [[ $icon == /* && ! -r $icon ]]; then
+    icon=$music_icon
+  fi
+  # Dunst accepts markup in notification bodies; player metadata is plain text.
+  body=${body//&/\&amp;}
+  body=${body//</\&lt;}
+  body=${body//>/\&gt;}
+  notify-send -a "Media" -i "$icon" -- "$title" "$body"
+}
+
+notify() {
+  notify_icon "$@" 2>/dev/null || true
+}
+
+# Firefox and Telegram reuse track IDs. Duration can arrive late or change
+# independently of the song, so watch for changes to the title and artist.
+track_identity() {
+  local identity
+  identity=$(playerctl -p "$1" metadata --format $'{{title}}\x1f{{artist}}' 2>/dev/null) || return 0
+  if [[ -n ${identity%%$'\x1f'*} ]]; then
+    printf '%s' "$identity"
+  fi
+}
+
+player_key() {
+  printf '%s' "$1" | sha256sum | cut -c1-16
+}
+
+send_track_info() (
+  local player=$1 mode=$2 identity=$3 icon=$4 title=$5 body=$6 file
+  mkdir -p "$track_dir" || return 1
+  file="$track_dir/$(player_key "$player")"
+  {
+    flock -x 9 || return 1
+    # A skip and the watcher may both report the same transition.
+    if [[ $mode != manual ]]; then
+      [[ $(track_identity "$player") == "$identity" ]] || return 0
+      if [[ -f $file && $(<"$file") == "$identity" ]]; then
+        return 0
+      fi
+    fi
+    notify_icon "$icon" "$title" "$body" || return 1
+    if [[ -n $identity ]]; then
+      printf '%s' "$identity" >"$file"
+    fi
+  } 9>"$file.lock"
+)
+
+# Short, human-readable name for notifications instead of a raw D-Bus name.
+app_name() {
+  local name=${1%%.*}
+  name=${name%%_*}
+  case $name in
+    TelegramDesktop) printf 'Telegram' ;;
+    firefox|Firefox) printf 'Firefox' ;;
+    chrome|chromium|Chromium) printf 'Chrome' ;;
+    mpv) printf 'mpv' ;;
+    *) printf '%s' "$name" ;;
+  esac
+}
+
+remaining_time() {
+  local remaining=$(( $1 - ${EPOCHREALTIME/./} )) limit=${2:-2000000}
+  (( remaining >= 1000 )) || return 1
+  if (( remaining > limit )); then
+    remaining=$limit
+  fi
+  printf '%d.%06d' "$((remaining / 1000000))" "$((remaining % 1000000))"
+}
+
+# Only cache readable circular PNGs. For local files, hash the contents
+# because players can reuse the same file path for different covers.
+resolve_cover() (
+  local url=$1 deadline=$2 source path key wait
+  local download= temp=
+  [[ -x $circle_bin ]] || return 1
+  mkdir -p "$cover_dir" || return 1
+  trap 'if [[ -n $download ]]; then rm -f -- "$download"; fi
+        if [[ -n $temp ]]; then rm -f -- "$temp"; fi' EXIT
+
+  case $url in
+    file://*)
+      source=${url#file://}
+      if [[ ! -f $source ]]; then
+        download=$(mktemp "$cover_dir/cover.XXXXXX") || return 1
+        wait=$(remaining_time "$deadline") || return 1
+        timeout "$wait" curl -fsS --proto '=file' -o "$download" -- "$url" 2>/dev/null || return 1
+        source=$download
+      fi
+      [[ -s $source ]] || return 1
+      wait=$(remaining_time "$deadline") || return 1
+      key=$(timeout "$wait" sha256sum <"$source" | cut -c1-16) || return 1
+      path="$cover_dir/$key.png"
+      ;;
+    data:image/*\;base64,*|http://*|https://*)
+      key=$(printf '%s' "$url" | sha256sum | cut -c1-16)
+      path="$cover_dir/url-$key.png"
+      if [[ ! -s $path ]]; then
+        download=$(mktemp "$cover_dir/cover.XXXXXX") || return 1
+        wait=$(remaining_time "$deadline") || return 1
+        if [[ $url == data:* ]]; then
+          printf '%s' "${url#*,}" | timeout "$wait" base64 --decode >"$download" 2>/dev/null || return 1
+        else
+          timeout "$wait" curl -fsSL --proto '=http,https' -o "$download" -- "$url" 2>/dev/null || return 1
+        fi
+        source=$download
+      fi
+      ;;
+    *) return 1 ;;
+  esac
+
+  if [[ ! -s $path ]]; then
+    temp=$(mktemp "$path.XXXXXX") || return 1
+    wait=$(remaining_time "$deadline") || return 1
+    timeout "$wait" "$circle_bin" "$source" "$temp" 2>/dev/null || return 1
+    [[ -s $temp ]] && mv -f -- "$temp" "$path" || return 1
+  fi
+  printf '%s' "$path"
+)
+
+track_cover_path() {
+  local key
+  key=$(printf '%s\0%s' "$1" "$2" | sha256sum | cut -c1-16)
+  printf '%s/track-%s.png' "$cover_dir" "$key"
+}
+
+# Read the full URL only when the watcher sees artwork worth caching.
+cache_cover() {
+  local player=$1 expected=$2 metadata identity url path art
+  local deadline=$(( ${EPOCHREALTIME/./} + 2000000 ))
+  path=$(track_cover_path "$player" "$expected")
+  [[ ! -s $path ]] || return 0
+  metadata=$(timeout 2 playerctl -p "$player" metadata \
+    --format $'{{title}}\x1f{{artist}}\x1f{{mpris:artUrl}}' 2>/dev/null) || return 0
+  identity=${metadata%$'\x1f'*}
+  url=${metadata##*$'\x1f'}
+  [[ $identity == "$expected" && -n $url ]] || return 0
+  if art=$(resolve_cover "$url" "$deadline"); then
+    ln -- "$art" "$path" 2>/dev/null || true
+  fi
+}
+
+# Deterministic tie-break for players with the same status: dedicated player,
+# browsers, chat apps, then anything else.
+rank() {
+  case ${1,,} in
+    mpv*) echo 0 ;;
+    firefox*|chrome*|chromium*) echo 1 ;;
+    telegram*) echo 2 ;;
+    *) echo 3 ;;
+  esac
+}
+
+prefer() {
+  local candidate best= best_rank=99 current
+  for candidate in "$@"; do
+    current=$(rank "$candidate")
+    if (( current < best_rank )); then
+      best=$candidate
+      best_rank=$current
+    fi
+  done
+  printf '%s' "$best"
+}
+
+# Prefer a playing player, then the last one controlled, then a paused player.
+auto_player() {
+  local -a players=() playing=() paused=()
+  local player status last
+  mapfile -t players < <(playerctl -l 2>/dev/null || true)
+  ((${#players[@]})) || return 1
+
+  for player in "${players[@]}"; do
+    status=$(playerctl -p "$player" status 2>/dev/null || true)
+    case $status in
+      Playing) playing+=("$player") ;;
+      Paused) paused+=("$player") ;;
+    esac
+  done
+
+  if ((${#playing[@]})); then
+    prefer "${playing[@]}"
+    return
+  fi
+
+  if [[ -f $last_file ]]; then
+    last=$(<"$last_file")
+    for player in "${players[@]}"; do
+      if [[ $player == "$last" ]]; then
+        printf '%s' "$last"
+        return
+      fi
+    done
+  fi
+
+  if ((${#paused[@]})); then
+    prefer "${paused[@]}"
+    return
+  fi
+
+  printf '%s' "${players[0]}"
+}
+
+# Show a Fuzzel menu of running players and return the selected bus name.
+pick_player() {
+  local -a players=() rows=()
+  local entry player status track title artist cached suffix label icon index
+  mapfile -t players < <(
+    while IFS= read -r player; do
+      printf '%s\t%s\n' "$(app_name "$player")" "$player"
+    done < <(playerctl -l 2>/dev/null || true) | sort -f -t $'\t' -k1,1
+  )
+  ((${#players[@]})) || return 1
+
+  for entry in "${players[@]}"; do
+    label=${entry%%$'\t'*}
+    player=${entry#*$'\t'}
+    status=$(playerctl -p "$player" status 2>/dev/null || true)
+    track=$(track_identity "$player")
+    suffix=
+    if [[ -z $track && ( $status == Playing || $status == Paused ) ]]; then
+      cached="$runtime_dir/media-last-track/$(player_key "$player")"
+      if [[ -s $cached ]]; then
+        track=$(<"$cached")
+        suffix=" (last seen)"
+      fi
+    fi
+    if [[ -n $track ]]; then
+      title=${track%%$'\x1f'*}
+      artist=${track#*$'\x1f'}
+      if [[ -n $artist ]]; then
+        title+=" — $artist"
+      fi
+      label+="  ·  ${title//[$'\r\n\x1f']/ }$suffix"
+    fi
+    case $status in
+      Playing) icon="$icon_dir/playing.svg" ;;
+      Paused) icon="$icon_dir/paused.svg" ;;
+      Stopped) icon="$icon_dir/stopped.svg" ;;
+      *) icon=$warning_icon ;;
+    esac
+    rows+=("$label" "$icon")
+  done
+
+  index=$(printf '%s\0icon\x1f%s\n' "${rows[@]}" | fuzzel --dmenu --index --width 85 --prompt '   ') || return 0
+  [[ $index =~ ^(0|[1-9][0-9]*)$ && -v 'players[index]' ]] || return 0
+  printf '%s' "${players[$index]#*$'\t'}"
+}
+
+show_info() {
+  local player=$1 mode=$2 reference=${3:-}
+  local metadata new_title new_artist new_album url candidate wait body
+  local title= artist= album= identity= cached= art=
+  local deadline=$(( ${EPOCHREALTIME/./} + 2000000 ))
+
+  # Read the track and art URL together so artwork is only saved for the
+  # corresponding track. Fast failures can be retried within the same budget.
+  while wait=$(remaining_time "$deadline"); do
+    metadata=$(timeout "$wait" playerctl -p "$player" metadata \
+      --format $'{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}' 2>/dev/null || true)
+    IFS=$'\x1f' read -r -d '' new_title new_artist new_album url < <(printf '%s\0' "$metadata")
+    if [[ -n $new_title ]]; then
+      candidate="$new_title"$'\x1f'"$new_artist"
+      if [[ $mode == changed && $candidate != "$reference" ]]; then
+        return 0
+      fi
+      if [[ $mode == skip && $candidate == "$reference" ]]; then
+        url=
+      else
+        if [[ $mode == skip && -z $identity ]]; then
+          # Give the new track its own artwork window after a delayed skip.
+          deadline=$(( ${EPOCHREALTIME/./} + 2000000 ))
+        fi
+        if [[ $identity != "$candidate" ]]; then
+          cached=$(track_cover_path "$player" "$candidate")
+        fi
+        identity=$candidate
+        title=$new_title
+        artist=$new_artist
+        album=$new_album
+      fi
+    elif [[ $mode == manual && -z $identity ]]; then
+      artist=$new_artist
+      album=$new_album
+    else
+      url=
+    fi
+    if [[ -n $cached && -s $cached ]]; then
+      art=$cached
+      break
+    fi
+    if [[ -n $url ]] && art=$(resolve_cover "$url" "$deadline"); then
+      if [[ -n $cached ]]; then
+        ln -- "$art" "$cached" 2>/dev/null || true
+      fi
+      break
+    fi
+    wait=$(remaining_time "$deadline" 200000) || break
+    sleep "$wait"
+  done
+  case $mode in
+    changed) [[ $identity == "$reference" ]] || return 0 ;;
+    skip) [[ -n $identity && $identity != "$reference" ]] || return 0 ;;
+  esac
+
+  # Players can report the song title as the album name for a single.
+  body=
+  if [[ ${artist,,} != "${title,,}" ]]; then
+    body=$artist
+  fi
+  if [[ -n $album && ${album,,} != "${title,,}" && ${album,,} != "${artist,,}" ]]; then
+    if [[ -n $body ]]; then
+      body+=" — "
+    fi
+    body+=$album
+  fi
+  if [[ -z $title ]]; then
+    title=$(app_name "$player")
+    body=${body:-No track info}
+  fi
+  send_track_info "$player" "$mode" "$identity" "${art:-$music_icon}" "$title" "$body"
+  if [[ $mode == manual ]]; then
+    printf '%s\n' "$player" >"$last_file" 2>/dev/null || true
+  fi
+}
+
+run() {
+  local player=$1
+  shift
+  if playerctl -p "$player" "$@"; then
+    printf '%s\n' "$player" >"$last_file" 2>/dev/null || true
+    return 0
+  else
+    notify "$warning_icon" "Media control failed" "$(app_name "$player")"
+    return 1
+  fi
+}
+
+# Optional MPRIS commands are not implemented everywhere. Prefer the selected
+# player, then fall back to the first one that answers a read of the property.
+supported_player() {
+  local probe=$1 preferred=$2
+  local -a players=()
+  local player
+  if playerctl -p "$preferred" "$probe" >/dev/null 2>&1; then
+    printf '%s' "$preferred"
+    return 0
+  fi
+  mapfile -t players < <(playerctl -l 2>/dev/null || true)
+  for player in "${players[@]}"; do
+    [[ $player == "$preferred" ]] && continue
+    if playerctl -p "$player" "$probe" >/dev/null 2>&1; then
+      printf '%s' "$player"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# MPRIS seeking needs both CanSeek and a real track length. Telegram advertises
+# CanSeek but reports mpris:length=0 and ignores seeks.
+can_seek() {
+  local player=$1 length
+  gdbus call --session --dest "org.mpris.MediaPlayer2.$player" \
+    --object-path /org/mpris/MediaPlayer2 \
+    --method org.freedesktop.DBus.Properties.Get org.mpris.MediaPlayer2.Player CanSeek \
+    2>/dev/null | grep -q true || return 1
+  length=$(playerctl -p "$player" metadata --format '{{mpris:length}}' 2>/dev/null || true)
+  [[ $length =~ ^[0-9]+$ ]] && (( length > 0 ))
+}
+
+seek() {
+  local player=$1 offset=$2
+  if ! can_seek "$player"; then
+    notify "$warning_icon" "Seeking is not supported" "$(app_name "$player")"
+    return 0
+  fi
+  run "$player" position "$offset"
+}
+
+action=${1:-}
+# Picker actions and watcher calls already have their own way to select a
+# player. Resolve the default player once for the other interactive actions.
+case $action in
+  play-pause|next|previous|stop|seek-back|seek-forward|info|loop|shuffle|copy)
+    player=
+    if [[ $action == info ]]; then
+      player=${2:-}
+    fi
+    if [[ -z $player ]] && ! player=$(auto_player); then
+      notify "$music_icon" "No media player found"
+      exit 0
+    fi
+    ;;
+esac
+
+case $action in
+  play-pause|stop)
+    run "$player" "$action"
+    ;;
+  play|pause)
+    if player=$(pick_player); then
+      if [[ -n $player ]]; then
+        run "$player" "$action"
+      fi
+    else
+      notify "$music_icon" "No media player found"
+    fi
+    ;;
+  next|previous)
+    previous=$(track_identity "$player")
+    if run "$player" "$action"; then
+      show_info "$player" skip "$previous"
+    fi
+    ;;
+  seek-back)
+    seek "$player" 10-
+    ;;
+  seek-forward)
+    seek "$player" 10+
+    ;;
+  info)
+    show_info "$player" manual
+    ;;
+  track-changed)
+    [[ -n ${2:-} && -n ${3:-} ]] || exit 1
+    show_info "$2" changed "$3"
+    ;;
+  cache-cover)
+    [[ -n ${2:-} && -n ${3:-} ]] || exit 1
+    cache_cover "$2" "$3"
+    ;;
+  track-id)
+    [[ -n ${2:-} ]] || exit 1
+    track_identity "$2"
+    ;;
+  loop)
+    if target=$(supported_player loop "$player"); then
+      current=$(playerctl -p "$target" loop 2>/dev/null || true)
+      case $current in
+        None) next=Track ;;
+        Playlist) next=None ;;
+        *) next=Playlist ;;
+      esac
+      if run "$target" loop "$next"; then
+        state=$(playerctl -p "$target" loop 2>/dev/null || true)
+        state=${state:-$next}
+        case $state in
+          None) icon=loop-off ;;
+          Track) icon=loop-one ;;
+          *) icon=loop-all ;;
+        esac
+        notify "$icon_dir/$icon.svg" "Loop: $state" "$(app_name "$target")"
+      fi
+    else
+      notify "$icon_dir/loop-all.svg" "Loop control not supported" "$(app_name "$player")"
+    fi
+    ;;
+  shuffle)
+    if target=$(supported_player shuffle "$player"); then
+      if run "$target" shuffle Toggle; then
+        state=$(playerctl -p "$target" shuffle 2>/dev/null || true)
+        icon="$icon_dir/shuffle-on.svg"
+        if [[ $state == Off ]]; then
+          icon="$icon_dir/shuffle-off.svg"
+        fi
+        notify "$icon" "Shuffle: ${state:-Toggled}" "$(app_name "$target")"
+      fi
+    else
+      notify "$icon_dir/shuffle-on.svg" "Shuffle control not supported" "$(app_name "$player")"
+    fi
+    ;;
+  copy)
+    uri=$(playerctl -p "$player" metadata --format '{{xesam:url}}' 2>/dev/null || true)
+    if [[ -z $uri ]]; then
+      uri=$(playerctl -p "$player" metadata --format '{{mpris:trackid}}' 2>/dev/null || true)
+      uri=${uri#\'}
+      uri=${uri%\'}
+    fi
+    if [[ $uri =~ ^[a-zA-Z][a-zA-Z0-9+.-]*: ]]; then
+      printf '%s' "$uri" | wl-copy
+      title=$(playerctl -p "$player" metadata --format '{{title}}' 2>/dev/null || true)
+      [[ -n $title ]] || title=$(app_name "$player")
+      notify "$icon_dir/copy.svg" "Link copied" "$title"
+    else
+      notify "$warning_icon" "No track link available" "$(app_name "$player")"
+    fi
+    ;;
+  *)
+    printf 'Unknown action: %s\n' "$action" >&2
+    exit 1
+    ;;
+esac

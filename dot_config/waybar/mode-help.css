@@ -11,6 +11,7 @@
 #custom-sway-mode.window, #mode-help.window { color: #f5c2e7; }
 #custom-sway-mode.utils, #mode-help.utils { color: #fab387; }
 #custom-sway-mode.run, #mode-help.run { color: #cba6f7; }
+#custom-sway-mode.media, #mode-help.media { color: #94e2d5; }
 
 /* ----- Shortcut Panel ----- */
 #mode-help-window {

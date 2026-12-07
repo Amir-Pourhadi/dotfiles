@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+
+import hashlib
+import os
+import subprocess
+import time
+from pathlib import Path
+
+
+CONTROL = Path(os.environ.get("MEDIA_CONTROL") or Path.home() / ".local/bin/media-control")
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+LAST_TRACK_DIR = RUNTIME / "media-last-track"
+COVER_DIR = RUNTIME / "media-cover"
+POLL_SECONDS = 1.5
+CACHE_RETRY_SECONDS = 5
+
+
+def output(*command):
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return result.stdout.rstrip("\n") if result.returncode == 0 else ""
+
+
+def players():
+    return [name for name in output("playerctl", "-l").splitlines() if name]
+
+
+def track_state(player):
+    metadata = output(
+        "playerctl", "-p", player, "metadata", "--format",
+        "{{title}}\x1f{{artist}}\x1f{{trunc(mpris:artUrl, 1)}}",
+    )
+    identity, _, art = metadata.rpartition("\x1f")
+    title, _, _ = identity.partition("\x1f")
+    return (identity, bool(art)) if title else ("", False)
+
+
+def has_cover(player, identity):
+    # Match the cache path used by media-control's track_cover_path.
+    digest = hashlib.sha256(f"{player}\0{identity}".encode()).hexdigest()[:16]
+    return (COVER_DIR / f"track-{digest}.png").is_file()
+
+
+def cache_track(player, identity):
+    digest = hashlib.sha256(player.encode()).hexdigest()[:16]
+    path = LAST_TRACK_DIR / digest
+    temp = path.with_suffix(".tmp")
+    try:
+        LAST_TRACK_DIR.mkdir(parents=True, exist_ok=True)
+        temp.write_text(identity)
+        temp.replace(path)
+    except OSError as error:
+        print(f"Could not cache last track for {player}: {error}", flush=True)
+
+
+def main():
+    # Seed the current tracks so a service restart does not notify.
+    seen = {player: track_state(player)[0] for player in players()}
+    for player, identity in seen.items():
+        if identity:
+            cache_track(player, identity)
+    pending = {}
+    cache_retry_at = {}
+
+    while True:
+        time.sleep(POLL_SECONDS)
+        for player, job in list(pending.items()):
+            status = job.poll()
+            if status is not None:
+                del pending[player]
+                if status:
+                    print(f"Track notification failed: {player} (exit {status})", flush=True)
+
+        # A player waiting for cover art should not block other players.
+        for player in players():
+            if player in pending:
+                continue
+            identity, art_available = track_state(player)
+            if not identity:
+                continue
+            previous = seen.get(player)
+            if previous == identity:
+                # Artwork can appear after a notification has already fallen
+                # back to the music icon. Save it for the next play.
+                now = time.monotonic()
+                if (art_available and now >= cache_retry_at.get(player, 0)
+                        and not has_cover(player, identity)):
+                    pending[player] = subprocess.Popen(
+                        [str(CONTROL), "cache-cover", player, identity],
+                    )
+                    cache_retry_at[player] = now + CACHE_RETRY_SECONDS
+                continue
+            seen[player] = identity
+            cache_track(player, identity)
+            cache_retry_at.pop(player, None)
+            if not previous:
+                continue
+            print(f"Track changed: {player}: {previous!r} -> {identity!r}", flush=True)
+            pending[player] = subprocess.Popen(
+                [str(CONTROL), "track-changed", player, identity],
+            )
+
+
+if __name__ == "__main__":
+    main()

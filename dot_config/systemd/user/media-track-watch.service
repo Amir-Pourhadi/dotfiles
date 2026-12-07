@@ -1,0 +1,13 @@
+[Unit]
+Description=Notify when the current media track changes
+PartOf=sway-session.target
+After=sway-session.target
+
+[Service]
+ExecStart=%h/.local/bin/media-track-watch
+Restart=on-failure
+RestartSec=3
+Nice=10
+
+[Install]
+WantedBy=sway-session.target

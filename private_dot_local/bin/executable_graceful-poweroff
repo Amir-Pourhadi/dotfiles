@@ -43,6 +43,7 @@ SERVICES=(
   ps4-controller.service
   game-workspace.service
   app-layout.service
+  media-track-watch.service
   awww.service
   syncthing.service
   waybar.service

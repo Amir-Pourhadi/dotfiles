@@ -93,7 +93,9 @@ The box sits 8 px from the left edge and 8 px below the bar.
 The icon and panel use Catppuccin Mocha, with a distinct accent for each mode.
 When Sway leaves or switches modes, the box closes before the icon updates.
 Escape still exits the mode, but it is omitted from the shortcut list.
-Shortcut rows come from a static table in the helper, using `␣` for Space.
+Shortcut rows come from a static table in the helper, using `␣` for Space and
+the uppercase letter for a Shift binding. The Media mode uses a music note icon
+and a teal accent.
 
 ### Mode help table
 
@@ -108,6 +110,7 @@ Space binding for Terminal is intentionally omitted.
 | Window | w, f, s, p, e, t, k |
 | Utils | n, s, k |
 | Run | ␣, c, f, g, v, w, e, n |
+| Media | ␣, p, P, L, H, x, h, l, i, o, s, c, m |
 
 When adding or deleting a Sway mode, update this section and the helper's
 `HELP` dictionary together. `tools/check.py` checks the mode names and the

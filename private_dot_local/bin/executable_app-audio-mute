@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Pick an application's playback streams and toggle their mute state."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from html import escape
+from pathlib import Path
+
+
+ICON_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "icons"
+LAST_TRACK_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "media-last-track"
+MUSIC_ICON = ICON_DIR / "music.svg"
+WARNING_ICON = ICON_DIR / "warning.svg"
+
+
+def audio_apps():
+    streams = json.loads(subprocess.check_output(
+        ["pactl", "--format=json", "list", "sink-inputs"], text=True,
+    ))
+    apps = {}
+    for stream in streams:
+        props = stream["properties"]
+        app_id = props.get("application.id")
+        name = (
+            props.get("application.name")
+            or props.get("application.process.binary")
+            or app_id
+            or props.get("node.description")
+            or props.get("node.name")
+        )
+        if name:
+            key = app_id or name
+        else:
+            key = stream["index"]
+            name = props.get("media.name") or f"Audio stream {key}"
+        label = " ".join(name.splitlines())
+        apps.setdefault(key, (label, []))[1].append(stream)
+    return apps
+
+
+def current_tracks():
+    try:
+        metadata = subprocess.check_output(
+            ["playerctl", "-a", "metadata", "--format",
+             "{{playerName}}\x1f{{playerInstance}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}"],
+            stderr=subprocess.DEVNULL, text=True, timeout=1,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+
+    tracks = {}
+    last_seen = {}
+    for row in metadata.split("\n"):
+        fields = row.split("\x1f")
+        if len(fields) != 5:
+            continue
+        player, instance, status, title, artist = fields
+        if status == "Stopped":
+            continue
+        suffix = ""
+        if not title and status in ("Playing", "Paused"):
+            digest = hashlib.sha256(instance.encode()).hexdigest()[:16]
+            try:
+                cached = (LAST_TRACK_DIR / digest).read_text()
+            except OSError:
+                continue
+            title, _, artist = cached.partition("\x1f")
+            suffix = " (last seen)"
+        if not title:
+            continue
+        name = player.casefold()
+        if name == "telegramdesktop":
+            name = "telegram"
+        detail = f"{title} — {artist}" if artist else title
+        detail = " ".join(detail.replace("\x1f", " ").splitlines()) + suffix
+        if suffix:
+            last_seen.setdefault(name, detail)
+        elif status == "Playing":
+            tracks[name] = detail
+        else:
+            tracks.setdefault(name, detail)
+    return last_seen | tracks
+
+
+def notify(summary, app="", *, icon=WARNING_ICON):
+    if not icon.is_file():
+        icon = MUSIC_ICON
+    subprocess.run(
+        ["notify-send", "-a", "Media", "-i", str(icon) if icon.is_file() else "audio-x-generic",
+         "--", summary, escape(app)],
+        check=False,
+    )
+
+
+def main():
+    apps = audio_apps()
+    if not apps:
+        notify("No apps with open audio streams", icon=MUSIC_ICON)
+        return
+
+    tracks = current_tracks()
+    keys = sorted(apps, key=lambda key: apps[key][0].casefold())
+    rows = []
+    for key in keys:
+        name, streams = apps[key]
+        muted = all(stream["mute"] for stream in streams)
+        icon = ICON_DIR / ("speaker-muted.svg" if muted else "speaker.svg")
+        track = tracks.get(name.casefold())
+        label = f"{name}  ·  {track}" if track else name
+        rows.append(f"{label}\0icon\x1f{icon}")
+
+    picker = subprocess.run(
+        ["fuzzel", "--dmenu", "--index", "--width", "85", "--prompt", "App audio: "],
+        input="\n".join(rows) + "\n", capture_output=True, text=True,
+    )
+    index = picker.stdout.strip()
+    if picker.returncode or not index.isdecimal() or int(index) >= len(keys):
+        return
+
+    key = keys[int(index)]
+    name, previous_streams = apps[key]
+    mute = not all(stream["mute"] for stream in previous_streams)
+
+    # Resolve the app's current streams, then toggle from the mute state shown
+    # in the picker.
+    current_app = audio_apps().get(key)
+    if current_app is None:
+        notify("App no longer has an audio stream", name)
+        return
+
+    failed = False
+    for stream in current_app[1]:
+        if stream["mute"] == mute:
+            continue
+        result = subprocess.run(
+            ["pactl", "set-sink-input-mute", str(stream["index"]), "1" if mute else "0"],
+            check=False,
+        )
+        if result.returncode:
+            failed = True
+
+    if failed:
+        notify("Could not change mute for all audio streams", name)
+    else:
+        icon = ICON_DIR / ("speaker-muted.svg" if mute else "speaker.svg")
+        notify("App muted" if mute else "App unmuted", name, icon=icon)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        print(f"app-audio-mute: {error}", file=sys.stderr)
+        notify("App audio control failed")
+        raise SystemExit(1)

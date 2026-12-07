@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+
+import math
+import os
+import sys
+
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib  # noqa: E402
+
+
+SIZE = 96
+
+
+def circular(source, destination):
+    image = GdkPixbuf.Pixbuf.new_from_file(source)
+    width, height = image.get_width(), image.get_height()
+    side = min(width, height)
+    square = image.new_subpixbuf((width - side) // 2, (height - side) // 2, side, side)
+    canvas = square.scale_simple(SIZE, SIZE, GdkPixbuf.InterpType.BILINEAR)
+    if not canvas.get_has_alpha():
+        canvas = canvas.add_alpha(False, 0, 0, 0)
+
+    pixels = bytearray(canvas.get_pixels())
+    stride = canvas.get_rowstride()
+    center = SIZE / 2
+    for y in range(SIZE):
+        for x in range(SIZE):
+            distance = math.hypot(x + 0.5 - center, y + 0.5 - center)
+            alpha = max(0, min(255, round((center + 0.5 - distance) * 255)))
+            index = y * stride + x * 4 + 3
+            pixels[index] = round(pixels[index] * alpha / 255)
+
+    result = GdkPixbuf.Pixbuf.new_from_bytes(
+        GLib.Bytes.new(bytes(pixels)), GdkPixbuf.Colorspace.RGB,
+        True, 8, SIZE, SIZE, stride,
+    )
+    result.savev(destination, "png", [], [])
+
+
+def main():
+    if len(sys.argv) != 3:
+        print("usage: media-cover-circle SOURCE DESTINATION", file=sys.stderr)
+        return 1
+    source, destination = sys.argv[1:]
+    if not os.path.isfile(source):
+        return 1
+    circular(source, destination)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -12,6 +12,9 @@ For the Sway session, install Fedora's `sway-systemd`, Waybar, Dunst,
 and awww alongside Sway. Install the components you use:
 
 - For Waybar's mode help panel: `python3-gobject` and `gtk-layer-shell`.
+- For [Media mode](dot_config/sway/PROJECT.md#media-mode): `playerctl`,
+  `pactl`, Fuzzel, and `wl-clipboard`. Circular covers also use
+  `python3-gobject` and GdkPixbuf.
 - For the keyboard layout and Steam helpers: `jq`; for the PS4 controller:
   `python3-evdev` and `wtype` plus permissions for the controller and `/dev/uinput`.
 - For the theme: Inter, [Maple Mono NF v7.9 (hinted)](https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip), Papirus-Dark, Bibata Modern Ice,

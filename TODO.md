@@ -70,3 +70,21 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Deploy the updated timeout drop-ins and shutdown sequence. Verified a
   last-second cancel, the normal shutdown sequence, and the long-press fallback.
 - [x] Shorten the power-off countdown to three seconds.
+
+## 7. Media mode
+
+- [x] Add a `$mod+p` Media mode with auto play/pause, explicit play/pause via
+  Fuzzel, track navigation, stop, seek, and track info.
+- [x] Add `media-control` with player discovery, playing-first selection, and a
+  last-controlled fallback.
+- [x] Show track info with cover art after next/previous and report players
+  without seek support.
+- [x] Add loop cycling on `o`, shuffle toggling on `s`, and track-link copying
+  on `c`.
+- [x] Show album info and friendly player names in track notifications.
+- [x] Notify when a player's track title or artist changes.
+- [x] Retry and cache late cover art, and show notification covers as circles.
+- [x] Add an app mute picker for open playback streams, including apps without MPRIS.
+- [x] Share Catppuccin SVGs across Media pickers and desktop notifications.
+- [x] Add the Media icon, help rows, and CSS color to the Waybar mode helper.
+- [x] Document the mode in Sway and Waybar project documentation.
