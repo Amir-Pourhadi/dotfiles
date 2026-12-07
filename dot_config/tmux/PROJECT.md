@@ -132,14 +132,18 @@ The current layout:
 | `system`  | monitor | ``         | `btop` |
 | `system`  | logs    | `󰯁`         | `journalctl -b -p warning` |
 | `system`  | about   | ``         | `fastfetch` |
-| `dotfiles`| ai      | `󰚩`         | `opencode -c` |
+| `dotfiles`| ai      | `󰚩`         | — |
 | `dotfiles`| editor  | ``         | — |
 | `dotfiles`| shell   | ``         | — |
+| `tunnel`  | ai      | `󰚩`         | — |
+| `tunnel`  | editor  | ``         | — |
+| `tunnel`  | shell   | ``         | — |
 
 The network wait avoids starting `dnf` before NetworkManager reports a
-connection; if the wait times out the update is skipped. `opencode -c` resumes
-the last session in the `dotfiles` directory. The `shell` icon is declared
-explicitly so the fallback glyph is visible in the layout source.
+connection; if the wait times out the update is skipped. The `dotfiles` and
+`tunnel` sessions start in `~/dotfiles` and `~/Projects/tunnel`, respectively.
+Their windows open plain shells. The `shell` icon is declared explicitly so
+the fallback glyph is visible in the layout source.
 
 `tmux-sessions.service` runs the layout script at graphical login after `sway-session.target`, so sessions are recreated after shutdown. The script only creates what is missing and never deletes sessions or windows. After renaming a live session or window, update `sessions.conf` to match so the next restore does not create a duplicate.
 
@@ -178,7 +182,6 @@ noise.
 - systemd user session (`sway-session.target`)
 - Nerd Font glyph support
 - `nm-online` from NetworkManager (update window network wait)
-- `opencode` (`opencode -c` in the `dotfiles:ai` window)
 - `realpath`, `mktemp`, and `grep` from coreutils/GNU grep (validation script)
 
 ## Validation

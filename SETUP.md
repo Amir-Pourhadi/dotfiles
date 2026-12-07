@@ -90,8 +90,9 @@ In tmux, reload the configuration with `Alt+Space`, then `r`. Press
 Catppuccin is installed.
 
 The `system:update` window uses `nm-online` from NetworkManager to wait for
-connectivity before starting `dnf`, and the `dotfiles:ai` window runs
-`opencode -c`. Install any missing commands before deploying the layout.
+connectivity before running `dnf`. The `dotfiles` and `tunnel` sessions open
+plain shells in `~/dotfiles` and `~/Projects/tunnel`, respectively. Missing
+session directories fall back to the home directory.
 
 ### System-wide keyd configuration
 
