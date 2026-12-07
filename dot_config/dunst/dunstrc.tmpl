@@ -43,7 +43,7 @@
     ignore_newline = no
     stack_duplicates = yes
     hide_duplicate_count = no
-    show_indicators = yes
+    show_indicators = no
 
     icon_position = left
     min_icon_size = 48
@@ -86,14 +86,14 @@
     frame_color = "#f38ba8"
     timeout = 0
 
-# Fedora's volume helper sends no icon; give its notifications a colorful one.
+# Keep a neutral fallback for volume notifications without their own artwork.
 [volume]
     summary = "Volume: *"
-    default_icon = /usr/share/icons/Papirus/48x48/apps/yast-sound.svg
+    default_icon = "{{ .chezmoi.homeDir }}/.config/icons/speaker.svg"
 
 [volume_muted]
     summary = "Volume: muted"
-    new_icon = notification-audio-volume-muted
+    new_icon = "{{ .chezmoi.homeDir }}/.config/icons/speaker-muted.svg"
 
 [notification_archive]
     script = "{{ .chezmoi.homeDir }}/.local/bin/dunst-archive"

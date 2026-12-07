@@ -2,15 +2,17 @@
 
 set -euo pipefail
 
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
 notify() {
   local icon=$1
   shift
-  notify-send --app-name=Wallpaper --urgency=normal --icon="$icon" Wallpaper "$*" || true
+  notify-send --app-name=Wallpaper --urgency=normal --icon="$icon_dir/$icon.svg" Wallpaper "$*" || true
 }
 
 env_file="$HOME/.config/wallhaven/env"
 if [[ ! -f "$env_file" ]]; then
-  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Wallhaven settings are missing."
+  notify warning "Wallhaven settings are missing."
   exit 1
 fi
 
@@ -25,7 +27,7 @@ case "${#settings[@]}:${settings[0]-}" in
   0:|1:false) new_value=true; state=enabled ;;
   1:true) new_value=false; state=disabled ;;
   *)
-    notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Expected at most one NSFW setting, set to true or false."
+    notify warning "Expected at most one NSFW setting, set to true or false."
     exit 1
     ;;
 esac
@@ -45,24 +47,24 @@ fi
 # A missing or zero timestamp means the unit has never started before, so
 # only the restart and its result can be checked.
 if ! systemctl --user restart "$unit"; then
-  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
+  notify warning "NSFW $state; wallpaper refresh did not complete."
   exit 1
 fi
 
 if [[ $(systemctl --user show -p Result --value "$unit") != success ]]; then
-  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
+  notify warning "NSFW $state; wallpaper refresh did not complete."
   exit 1
 fi
 
 if [[ -z "$before" || "$before" == 0 ]]; then
-  notify /usr/share/icons/Papirus/32x32/apps/preferences-desktop-wallpaper.svg "NSFW $state."
+  notify wallpaper "NSFW $state."
   exit 0
 fi
 
 after=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit")
 if [[ "$after" =~ ^[0-9]+$ ]] && (( after > 0 )) && [[ "$after" != "$before" ]]; then
-  notify /usr/share/icons/Papirus/32x32/apps/preferences-desktop-wallpaper.svg "NSFW $state."
+  notify wallpaper "NSFW $state."
 else
-  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "NSFW $state; wallpaper refresh did not complete."
+  notify warning "NSFW $state; wallpaper refresh did not complete."
   exit 1
 fi

@@ -2,8 +2,10 @@
 
 set -euo pipefail
 
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
 fail() {
-  notify-send --app-name=Wallpaper --urgency=normal --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg \
+  notify-send --app-name=Wallpaper --urgency=normal --icon="$icon_dir/error.svg" \
     Wallpaper "$1" || true
   printf '%s\n' "$1" >&2
   exit 1
@@ -68,7 +70,7 @@ cleanup() {
     if [[ -e "$previous" || -L "$previous" ]]; then
       if ! mv -fT -- "$previous" "$current"; then
         printf 'Could not restore the previous wallpaper from %s.\n' "$previous" >&2
-        notify-send --app-name=Wallpaper --urgency=normal --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg \
+        notify-send --app-name=Wallpaper --urgency=normal --icon="$icon_dir/error.svg" \
           Wallpaper 'Could not restore the previous wallpaper.' || true
         return 1
       fi

@@ -49,6 +49,7 @@ SERVICES=(
 )
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/graceful-poweroff"
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
 lock_file="$state_dir/lock"
 transition_lock="$state_dir/transition.lock"
 phase_file="$state_dir/phase"
@@ -62,7 +63,7 @@ log() {
 notify_countdown() {
   local id
   if id=$(timeout 2s notify-send --print-id --urgency=normal \
-    --app-name=graceful-poweroff --icon=/usr/share/icons/Papirus/32x32/apps/system-shutdown.svg \
+    --app-name=graceful-poweroff --icon="$icon_dir/power.svg" \
     --expire-time="$((COUNTDOWN * 1000))" \
     "Power off" "$1") && [[ "$id" =~ ^[0-9]+$ ]]; then
     printf '%s\n' "$id" > "$notify_id_file"
@@ -87,12 +88,12 @@ close_countdown_notification() {
 # disappears on its own, like every other notification.
 notify_cancel() {
   timeout 2s notify-send --app-name=graceful-poweroff --urgency=normal \
-    --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg "Power off" "Power-off cancelled." || true
+    --icon="$icon_dir/power-cancelled.svg" "Power off" "Power-off cancelled." || true
 }
 
 notify_critical() {
   timeout 2s notify-send --app-name=graceful-poweroff --urgency=critical \
-    --icon=/usr/share/icons/Papirus/32x32/status/dialog-error.svg "Power off" "$1" || true
+    --icon="$icon_dir/error.svg" "Power off" "$1" || true
 }
 
 countdown_clock() {

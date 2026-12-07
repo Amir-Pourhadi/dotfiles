@@ -2,22 +2,26 @@
 
 set -euo pipefail
 
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
 notify() {
   local icon=$1
   shift
-  notify-send --app-name=keyd --urgency=normal --icon="$icon" keyd "$*" || true
+  notify-send --app-name=keyd --urgency=normal --icon="$icon_dir/$icon.svg" keyd "$*" || true
 }
 
 action=start
 message=Enabled
+icon=keyboard
 if systemctl is-active --quiet keyd; then
   action=stop
   message=Disabled
+  icon=keyboard-off
 fi
 
 if sudo systemctl "$action" keyd; then
-  notify ibus-keyboard "$message."
+  notify "$icon" "$message."
 else
-  notify /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Could not $action keyd."
+  notify error "Could not $action keyd."
   exit 1
 fi

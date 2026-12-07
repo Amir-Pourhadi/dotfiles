@@ -29,17 +29,19 @@ The main configuration defines:
 - Top-right notification placement.
 - Inter font and Catppuccin-inspired colors.
 - Notification sizing, spacing, borders, and progress bars.
-- Icon presentation and lookup paths. Icons resolve recursively through the
-  `Papirus` theme and scale between 48 and 96 px; the legacy `icon_path`
-  fallback also points at Papirus and uses a colon-separated list. Helpers pass
-  `--app-name` and a full-color Papirus icon so archived notifications remain
-  identifiable. Rules give Fedora's iconless volume notifications a colorful
-  speaker icon, muted ones a muted speaker. Papirus action icons painted with
-  `ColorScheme-Text` render gray, so notifications use its colored app/status
-  variants instead.
+- Icon presentation and lookup paths. Icons scale between 48 and 96 px.
+  Dunst looks up theme icons through Papirus, including a colon-separated
+  legacy fallback. The dotfiles' helpers pass `--app-name` and an absolute
+  path from the [shared Catppuccin collection](../../PROJECT.md#desktop-notification-icons)
+  (or a circular Media cover). Sway's volume helper supplies separate up and down
+  icons. Dunst's volume rules provide the default speaker icon for iconless
+  volume notifications and the muted speaker for `Volume: muted`.
 - Notification history settings.
 - Fuzzel as the Dmenu interface.
 - Mouse actions for notification interaction.
+- Action and URL markers (`(A)` and `(U)`) are hidden. Actions and URLs remain
+  available, and Dunst still shows counts for stacked duplicates and hidden
+  notifications.
 - A custom notification archive script.
 
 Validate configuration changes by restarting Dunst and checking its service status and logs.

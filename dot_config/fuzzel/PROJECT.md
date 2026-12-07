@@ -63,6 +63,8 @@ Additional data:
 Run `~/.config/fuzzel/scripts/files --all` to search from the home directory
 without honoring ignore files. Both modes exclude `node_modules`,
 `__pycache__`, `.venv`, hidden files, and symlink targets.
+The file search's clipboard confirmation and warning use the shared desktop
+notification icons in `~/.config/icons/`.
 
 ## 4. Sway Integration
 

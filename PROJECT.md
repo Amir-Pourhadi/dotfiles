@@ -210,6 +210,14 @@ Avoid fonts previously found unsuitable, such as JetBrains Mono and excessively 
 
 GTK3 and GTK4 settings are managed through chezmoi. GTK4 theme CSS and assets remain symlinks to the locally installed Catppuccin theme.
 
+### Desktop Notification Icons
+
+`dot_config/icons/` is the shared Catppuccin Mocha SVG collection, deployed by
+chezmoi to `~/.config/icons/`. Desktop scripts, the Media pickers, and Dunst's
+volume rules use these assets directly. The icons use a 24 px canvas and
+explicit fills and strokes so the colors survive theme lookup and scaling.
+Use the shared `copy`, `warning`, and `error` icons for matching events.
+
 ## 6. Formatting Conventions
 
 Use the same `----- Title Case -----` header throughout the source tree,

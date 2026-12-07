@@ -177,7 +177,7 @@ def check_session_shutdown_coverage():
         raise SystemExit("Firefox must wait for HTTP 200 through the proxy.")
     if "https://www.youtube.com" not in startup:
         raise SystemExit("The proxy check must use an endpoint blocked without the proxy.")
-    if "Workspace is ready." not in startup or "dialog-warning" not in startup:
+    if "Workspace is ready." not in startup or "notify_workspace warning " not in startup:
         raise SystemExit("Startup must report readiness and failures with notifications.")
     proxy_failure = startup.split("if wait_for_proxy; then", 1)[1].split("\nfi", 1)[0]
     if "notify_workspace" not in proxy_failure or "launch Firefox" not in proxy_failure:

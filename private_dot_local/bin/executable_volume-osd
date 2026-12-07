@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+command -v pactl >/dev/null || exit 0
+export LC_ALL=C
+sink=@DEFAULT_SINK@
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
+sink_volume() {
+  local output
+  output=$(pactl get-sink-volume "$sink") || return 1
+  [[ $output =~ ([0-9]+)% ]] || return 1
+  printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+case ${1:-} in
+  up) step=5; icon=volume-up ;;
+  down) step=-5; icon=volume-down ;;
+  mute) step=0; icon=speaker ;;
+  *) printf 'Usage: %s up|down|mute\n' "${0##*/}" >&2; exit 2 ;;
+esac
+
+if [[ $1 == mute ]]; then
+  pactl set-sink-mute "$sink" toggle
+else
+  volume=$(sink_volume)
+  target=$((volume + step))
+  if (( target > 100 )); then
+    target=100
+  elif (( target < 0 )); then
+    target=0
+  fi
+  pactl set-sink-volume "$sink" "$target%"
+fi
+
+command -v notify-send >/dev/null || exit 0
+volume=$(sink_volume)
+mute_state=$(pactl get-sink-mute "$sink")
+summary="Volume: $volume%"
+if [[ $mute_state == "Mute: yes" ]]; then
+  summary="Volume: muted"
+  volume=0
+  icon=speaker-muted
+fi
+
+notify-send --app-name=sway --expire-time=800 --transient \
+  --icon="$icon_dir/$icon.svg" \
+  --hint string:x-canonical-private-synchronous:volume \
+  --hint "int:value:$volume" -- "$summary"

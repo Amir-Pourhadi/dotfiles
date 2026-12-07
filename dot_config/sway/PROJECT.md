@@ -86,6 +86,11 @@ Alt+Shift switches between `us` and the custom `fawin` layout in
 `dot_config/xkb/symbols/fawin`. The `app-layout` service remembers the last
 layout used in each app for the duration of the Sway session.
 
+The global volume keys call `~/.local/bin/volume-osd` to adjust the default
+output in 5-point steps (0–100%) or toggle mute. The notification progress bar
+shows the current volume, with separate icons for up and down; the muted
+speaker takes precedence while the output is muted.
+
 Custom modes are defined in `70-modes.conf`, including:
 
 - Go

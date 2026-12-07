@@ -4,6 +4,8 @@ set -euo pipefail
 
 export LC_ALL=C
 
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
 window_exists() {
   swaymsg -rt get_tree | jq -e --arg pattern "$1" '
     any(.. | objects; (.app_id // .window_properties.class // "") | test($pattern))
@@ -14,7 +16,7 @@ window_exists() {
 notify_workspace() {
   local icon=$1 message=$2
   timeout 2s notify-send --app-name=sway-start-apps --urgency=normal \
-    --icon="$icon" Workspace "$message" || true
+    --icon="$icon_dir/$icon.svg" Workspace "$message" || true
 }
 
 # Firefox uses the system SOCKS5 proxy from dot_config/proxychains. A listening
@@ -49,14 +51,14 @@ launch() {
 
   printf 'Starting %s\n' "$app"
   if ! swaymsg -q "exec $command"; then
-    notify_workspace /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "$app could not be launched by Sway; continuing startup."
+    notify_workspace warning "$app could not be launched by Sway; continuing startup."
     return
   fi
 
   local deadline=$((SECONDS + 14))
   until window_exists "$pattern"; do
     if (( SECONDS >= deadline )); then
-      notify_workspace /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "No $app window detected yet; continuing startup."
+      notify_workspace warning "No $app window detected yet; continuing startup."
       break
     fi
     sleep 1
@@ -68,7 +70,7 @@ deadline=$((SECONDS + 15))
 until timeout 2s nmcli -t -f STATE general | grep -q '^connected' &&
   timeout 2s bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; do
   if (( SECONDS >= deadline )); then
-    notify_workspace /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Network or Bluetooth is not ready; continuing startup."
+    notify_workspace warning "Network or Bluetooth is not ready; continuing startup."
     break
   fi
   sleep 1
@@ -78,7 +80,7 @@ launch Throne '^Throne$' 'gtk-launch Throne'
 if wait_for_proxy; then
   launch Firefox 'firefox$' firefox
 else
-  notify_workspace /usr/share/icons/Papirus/32x32/status/dialog-warning.svg "Proxy is not set; Firefox launched without a verified proxy."
+  notify_workspace warning "Proxy is not set; Firefox launched without a verified proxy."
   launch Firefox 'firefox$' firefox
 fi
 launch Ghostty 'ghostty$' ghostty
@@ -97,4 +99,4 @@ launch Thunar '(?i)^thunar$' thunar
 launch KeePassXC 'KeePassXC$' keepassxc
 launch Steam '^steam$' steam
 
-notify_workspace /usr/share/icons/Papirus/32x32/apps/io.elementary.monitor.svg 'Workspace is ready.'
+notify_workspace workspace 'Workspace is ready.'

@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
 search_args=(--type f --absolute-path --print0
   --exclude node_modules --exclude __pycache__ --exclude .venv)
 search_paths=()
@@ -23,7 +25,7 @@ esac
 
 # Never let fd fall back to searching the current directory.
 if (( ${#search_paths[@]} == 0 )); then
-  notify-send --app-name='File search' --urgency=normal --icon=/usr/share/icons/Papirus/32x32/status/dialog-warning.svg \
+  notify-send --app-name='File search' --urgency=normal --icon="$icon_dir/warning.svg" \
     'File search' 'No search folders are configured. Run the launcher script with --all for a full search.'
   exit 0
 fi
@@ -54,6 +56,6 @@ case $code in
   0)  setsid -f xdg-open "$path" >/dev/null 2>&1 ;;
   10) setsid -f thunar "${path%/*}" >/dev/null 2>&1 ;;
   11) printf '%s' "$path" | wl-copy
-      notify-send --app-name='File search' --urgency=normal --icon=/usr/share/icons/Papirus/32x32/apps/copyq.svg \
+      notify-send --app-name='File search' --urgency=normal --icon="$icon_dir/copy.svg" \
         -t 1500 'Path copied' "$path" ;;
 esac
