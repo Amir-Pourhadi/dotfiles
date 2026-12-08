@@ -65,7 +65,8 @@ dot_config/zsh/
 - The `cd` alias uses Zoxide when available; otherwise `cd` is built in.
 - Completion caches are versioned by Zsh and checked for unsafe permissions.
 - An inherited SSH agent is preserved; the local agent socket is used only as a fallback if it exists.
-- PATH entries are unique, with Volta and user-local directories taking priority.
+- PATH entries are unique. Bun's global bin directory (`~/.bun/bin`) comes
+  first, followed by Volta and the other user-local directories.
 
 ## Dependencies
 The configuration expects the listed tools to be installed separately. Optional integrations are guarded where practical so missing executables or plugin files do not prevent the rest of the shell from loading.

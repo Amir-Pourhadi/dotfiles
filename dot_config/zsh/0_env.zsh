@@ -20,6 +20,7 @@ fi
 # PATH
 typeset -U path PATH
 path=(
+  "$HOME/.bun/bin"
   "$HOME/.volta/bin"
   "$HOME/bin"
   "$HOME/.local/bin"
