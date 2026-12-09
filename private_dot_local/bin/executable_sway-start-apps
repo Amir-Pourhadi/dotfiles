@@ -97,6 +97,5 @@ done
 launch Telegram 'telegram' "$telegram_command"
 launch Thunar '(?i)^thunar$' thunar
 launch KeePassXC 'KeePassXC$' keepassxc
-launch Steam '^steam$' steam
 
 notify_workspace workspace 'Workspace is ready.'
