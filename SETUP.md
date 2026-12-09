@@ -165,6 +165,14 @@ keep the real files out of Git and readable only by your user. Install
 `wallpaper.service` when Sway is running; the same service is used by
 the manual wallpaper shortcut.
 
+Formal mode (`$mod+u`, then `f`) starts off on existing and new setups.
+Set `FORMAL_CATEGORIES` in your local Wallhaven `config` before enabling
+Formal mode. Copy just that array from `config.example` into an existing
+`config` to use mountain lakes, misty forests, coastlines, sand dunes, and
+minimalist architecture.
+The regular `CATEGORIES`, sorting, minimum resolution, and proxy settings
+are preserved.
+
 ## Verify
 
 Check the resulting chezmoi state:

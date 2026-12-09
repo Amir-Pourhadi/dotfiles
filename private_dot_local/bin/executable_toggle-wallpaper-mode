@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+
+notify() {
+  local icon=$1
+  shift
+  notify-send --app-name=Wallpaper --urgency=normal --icon="$icon_dir/$icon.svg" Wallpaper "$*" || true
+}
+
+case "${1-}" in
+  formal) setting=FORMAL; label="Formal mode" ;;
+  nsfw) setting=NSFW; label=NSFW ;;
+  *) printf 'Usage: %s {formal|nsfw}\n' "${0##*/}" >&2; exit 2 ;;
+esac
+
+for dependency in flock awww systemctl; do
+  command -v "$dependency" >/dev/null || {
+    printf 'Required command not found: %s\n' "$dependency" >&2
+    exit 1
+  }
+done
+
+env_file="$HOME/.config/wallhaven/env"
+if [[ ! -f "$env_file" ]]; then
+  notify warning "Wallhaven settings are missing."
+  exit 1
+fi
+
+exec 9>"${env_file}.lock"
+flock 9
+
+read_setting() {
+  local name=$1 entries
+  entries=$(sed -n "/^$name=/p" "$env_file") || return 1
+  case "$entries" in
+    ""|"$name=false") printf 'false\n' ;;
+    "$name=true") printf 'true\n' ;;
+    *)
+      notify warning "Expected at most one $name setting, set to true or false." >&2
+      return 1
+      ;;
+  esac
+}
+
+formal=$(read_setting FORMAL)
+if [[ "$setting" == FORMAL ]]; then
+  enabled=$formal
+else
+  if [[ "$formal" == true ]]; then
+    notify warning "Turn off Formal mode before enabling NSFW."
+    exit 1
+  fi
+  enabled=$(read_setting NSFW)
+fi
+
+if [[ "$enabled" == true ]]; then
+  new_value=false
+  state=disabled
+else
+  new_value=true
+  state=enabled
+fi
+
+temp_file=$(mktemp "${env_file}.XXXXXXXX")
+trap 'rm -f -- "$temp_file"' EXIT
+awk -v setting="$setting" -v value="$new_value" '
+  BEGIN { enabling_formal = (setting == "FORMAL" && value == "true") }
+  index($0, setting "=") == 1 { next }
+  enabling_formal && /^NSFW=/ { next }
+  { print }
+  END {
+    print setting "=" value
+    if (enabling_formal) print "NSFW=false"
+  }
+' "$env_file" > "$temp_file"
+
+# Wait for any old-profile update before replacing the display and settings.
+wallpaper_dir="$HOME/Pictures/Wallpapers"
+mkdir -p -- "$wallpaper_dir"
+exec 8>"$wallpaper_dir/.update.lock"
+flock 8
+if [[ "$setting:$new_value" == FORMAL:true || "$setting:$new_value" == NSFW:false ]]; then
+  # Cache black so awww cannot restore the old image if the refresh is skipped.
+  if ! awww img 0x000000 --transition-type none; then
+    notify warning "$label was not changed; could not replace the current wallpaper."
+    exit 1
+  fi
+fi
+mv -fT -- "$temp_file" "$env_file"
+exec 8>&-
+
+# A skipped ExecCondition can still make the start job succeed. Check that
+# this invocation actually reached ExecStart, as well as the unit's result.
+unit=wallpaper.service
+before=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit") || before=
+if systemctl --user restart "$unit" &&
+  [[ $(systemctl --user show -p Result --value "$unit") == success ]] &&
+  after=$(systemctl --user show -p ExecMainStartTimestampMonotonic --value "$unit") &&
+  [[ "$after" =~ ^[1-9][0-9]*$ && "$after" != "$before" ]]; then
+  notify wallpaper "$label $state."
+else
+  notify warning "$label $state; wallpaper refresh did not complete."
+  exit 1
+fi

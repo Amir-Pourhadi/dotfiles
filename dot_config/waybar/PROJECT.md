@@ -108,7 +108,7 @@ Space binding for Terminal is intentionally omitted.
 | Open | w, t, a, f, m, g, o (launchers) |
 | Move | w, t, a, f, m, g, o, s (workspaces) |
 | Window | w, f, s, p, e, t, k |
-| Utils | n, s, k |
+| Utils | n, f, s, k |
 | Run | ␣, c, f, g, v, w, e, n |
 | Media | ␣, p, P, L, H, x, h, l, i, o, s, c, m |
 

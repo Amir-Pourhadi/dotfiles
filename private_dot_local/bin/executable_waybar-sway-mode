@@ -81,6 +81,7 @@ HELP = {
     ],
     "Utils": [
         ("n", "Update Wallpaper"),
+        ("f", "Toggle Formal Wallpaper"),
         ("s", "Toggle NSFW"),
         ("k", "Toggle Keyd"),
     ],

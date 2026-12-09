@@ -206,6 +206,11 @@ The PolicyKit agent is not explicitly started by this configuration.
 awww restores its last wallpaper at login. The Utils-mode `n` binding and
 the session timer start the same `wallpaper.service`, so updates cannot overlap.
 The service uses the local Wallhaven settings described in `SETUP.md`.
+In Utils mode (`$mod+u`), `f` toggles Formal wallpapers and `s` toggles NSFW.
+Formal mode turns NSFW off and prevents `s` from re-enabling it until you leave
+Formal mode. Leaving Formal mode returns to the regular wallpaper categories.
+When entering Formal mode or turning off NSFW, the previous wallpaper is
+replaced with black until a matching image is downloaded.
 
 ## Graceful Shutdown
 

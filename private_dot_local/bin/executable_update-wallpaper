@@ -14,7 +14,7 @@ fail() {
 wallpaper_dir="$HOME/Pictures/Wallpapers"
 mkdir -p -- "$wallpaper_dir"
 # Serialize direct invocations as well as systemd starts. Read the setting
-# after locking so a queued update uses the current safe/NSFW choice.
+# after locking so a queued update uses the current wallpaper mode.
 exec 9>"$wallpaper_dir/.update.lock"
 flock 9
 
@@ -33,13 +33,23 @@ search_args=(
   --data-urlencode "sorting=$SORTING"
   --data-urlencode "atleast=$MIN_RESOLUTION"
 )
-if [[ ${NSFW:-false} == true ]]; then
+if [[ ${FORMAL:-false} != true && ${NSFW:-false} == true ]]; then
   search_args+=(--data-urlencode 'categories=001' --data-urlencode 'purity=001')
 else
-  if ! [[ -v 'CATEGORIES[0]' ]]; then
-    fail "No Wallhaven search categories configured."
+  if [[ ${FORMAL:-false} == true ]]; then
+    queries=("${FORMAL_CATEGORIES[@]}")
+    category_setting=FORMAL_CATEGORIES
+  else
+    queries=("${CATEGORIES[@]}")
+    category_setting=CATEGORIES
   fi
-  query="${CATEGORIES[RANDOM % ${#CATEGORIES[@]}]}"
+  if [[ ${#queries[@]} == 0 ]]; then
+    fail "Set $category_setting in the local Wallhaven configuration."
+  fi
+  query="${queries[RANDOM % ${#queries[@]}]}"
+  if [[ ${FORMAL:-false} == true && -z "${query//[[:space:]]/}" ]]; then
+    fail "Formal mode requires a non-empty Wallhaven search category."
+  fi
   search_args+=(--data-urlencode 'categories=100' --data-urlencode 'purity=100')
   search_args+=(--data-urlencode "q=$query")
 fi

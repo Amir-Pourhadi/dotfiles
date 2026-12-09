@@ -3,3 +3,11 @@ API_KEY=''
 MIN_RESOLUTION=1920x1080
 SORTING=random
 CATEGORIES=('nature' 'landscape')
+
+FORMAL_CATEGORIES=(
+  '+mountains +lake'
+  '+forest +fog'
+  '+ocean +coast'
+  'sand dunes'
+  '+architecture +minimalism'
+)
