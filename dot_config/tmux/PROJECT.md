@@ -70,7 +70,9 @@ Prefix: `M-Space`
 | `Prefix + r`            | Reload configuration |
 | `Prefix + ,`            | Rename window        |
 | `Prefix + S`            | Restore session layout (with confirmation) |
-| `Prefix + s`            | Default tmux session picker (`j`/`k` navigation) |
+| `Prefix + s`            | Session picker (`1`–`9`, then `Alt+a`–`Alt+z`; `j`/`k` to navigate) |
+
+The session picker's preview frame and labels use the terminal background.
 
 Copy mode uses vi keys: `v` selects, `y` or `Enter` copies via OSC52,
 `C-v` toggles rectangle selection, `q` and `Escape` clear the selection.
