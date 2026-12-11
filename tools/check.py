@@ -45,9 +45,9 @@ def check_workspaces():
     if not scratch or list(waybar["format-icons"]) != list(workspaces.values()):
         raise SystemExit("Sway workspace names and Waybar icon mappings differ.")
     if list(waybar["persistent-workspaces"]) != [
-        name for name in workspaces.values() if name != scratch
+        name for key, name in workspaces.items() if key not in {"game", "scratch"}
     ]:
-        raise SystemExit("Waybar should keep all configured workspaces except Scratch persistent.")
+        raise SystemExit("Waybar should keep all configured workspaces except Games and Scratch persistent.")
 
     controller = (BIN / "executable_ps4-controller").read_text()
     game = (BIN / "executable_game-workspace").read_text()

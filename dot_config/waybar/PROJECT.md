@@ -35,19 +35,9 @@ The flat 32px bar spans the full screen width with no outer margins.
 
 ## Workspaces
 
-Seven persistent Sway workspaces:
-
-1. Web
-2. Terminal
-3. Files
-4. Chat
-5. Media
-6. Games
-7. Tools
-
-`8: Scratch` has an icon mapping but is not persistent. Waybar shows it
-when it contains a window or when it is focused, and hides it when it is
-both empty and unfocused.
+Waybar keeps workspaces 1–5 and `7: Tools` visible. `6: Games` and
+`8: Scratch` keep their icon mappings and appear when they contain a window
+or are focused.
 
 Workspace labels and Nerd Font icons are explicitly mapped in `config.jsonc`.
 
@@ -59,9 +49,9 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 ### sway/workspaces
 
-- Persistent workspace buttons for workspaces 1–7.
+- Persistent workspace buttons for workspaces 1–5 and 7.
 - Icon-only format.
-- Equal-width icon slots with the same 36px pitch as the tray.
+- Equal-width icon slots with a 40px pitch matching the tray's standard slots.
 - Explicit workspace-to-icon mappings.
 - Mouse-wheel switching disabled.
 
@@ -74,7 +64,7 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 ### tray
 
 - Icon size: 24px.
-- Spacing: 12px.
+- Spacing: 16px, with a 24px minimum slot width to center narrower icons.
 
 ### clock
 

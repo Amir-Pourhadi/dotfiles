@@ -8,7 +8,7 @@ window#waybar {
 #workspaces button {
   all: unset;
   min-height: 16px;
-  min-width: 24px;
+  min-width: 28px;
   padding: 0 4px;
   margin: 2px;
   color: #444;
@@ -21,29 +21,29 @@ window#waybar {
   color: #ff5555;
 }
 
-/* Workspaces 1–7 are pinned; Scratch adds an eighth button on demand. */
-#workspaces button:nth-child(1).focused {
+/* Keep colors tied to workspace numbers when Games or Scratch is hidden. */
+#workspaces button.workspace-index-1.focused {
   color: #ff5f56;
 }
-#workspaces button:nth-child(2).focused {
+#workspaces button.workspace-index-2.focused {
   color: #50fa7b;
 }
-#workspaces button:nth-child(3).focused {
+#workspaces button.workspace-index-3.focused {
   color: #ffd166;
 }
-#workspaces button:nth-child(4).focused {
+#workspaces button.workspace-index-4.focused {
   color: #bd93f9;
 }
-#workspaces button:nth-child(5).focused {
+#workspaces button.workspace-index-5.focused {
   color: #00e5ff;
 }
-#workspaces button:nth-child(6).focused {
+#workspaces button.workspace-index-6.focused {
   color: #ff79c6;
 }
-#workspaces button:nth-child(7).focused {
+#workspaces button.workspace-index-7.focused {
   color: #4fd6be;
 }
-#workspaces button:nth-child(8).focused {
+#workspaces button.workspace-index-8.focused {
   color: #f8f8f2;
 }
 
@@ -63,6 +63,11 @@ window#waybar {
 
 #tray {
   padding: 0 15px 0 12px;
+}
+
+#tray > * {
+  /* Keep narrow app icons centered in a full-width tray slot. */
+  min-width: 24px;
 }
 
 #custom-sway-mode,
@@ -97,7 +102,6 @@ window#waybar {
   /* Fixed content width keeps workspace icons still when modes change. */
   min-width: 48px;
   padding: 0 0 0 8px;
-  margin-right: 2px;
   background-color: transparent;
   border: 0;
   border-radius: 0;

@@ -20,7 +20,6 @@
       "3: Files": {},
       "4: Chat": {},
       "5: Media": {},
-      "6: Games": {},
       "7: Tools": {}
     },
     "format": "{icon}",
@@ -56,7 +55,7 @@
   },
   "tray": {
     "icon-size": 24,
-    "spacing": 12,
+    "spacing": 16,
     "orders": {
       "nm-applet": 40,
       "blueman": 30,

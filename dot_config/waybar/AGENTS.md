@@ -27,7 +27,7 @@ Do not remove existing CSS selectors simply because their corresponding modules 
 
 ## Workspace Configuration
 
-- Keep workspaces 1–7 persistent. Leave `8: Scratch` non-persistent.
+- Keep workspaces 1–5 and 7 persistent. Leave `6: Games` and `8: Scratch` non-persistent.
 - Preserve their names and icon mappings.
 - Keep workspace mouse-wheel switching disabled.
 - Do not change workspace ordering or identifiers without checking Sway configuration.

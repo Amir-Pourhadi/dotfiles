@@ -70,8 +70,8 @@ Steam Friends List and KeePassXC are restored to their previous widths
 of 732 px and 753 px, respectively.
 
 Sway starts on `2: Terminal` using the output assignment in `40-workspaces.conf`.
-Waybar keeps workspaces 1–7 visible. `8: Scratch` is shown when focused or
-when it contains a window. `$mod+Tab` switches between the current and most
+See [Waybar's workspace settings](../waybar/PROJECT.md#workspaces) for which
+workspaces stay visible. `$mod+Tab` switches between the current and most
 recently focused workspace via `workspace back_and_forth`.
 
 The PS4 controller's Start + R2 shortcut and the Steam game workspace service
