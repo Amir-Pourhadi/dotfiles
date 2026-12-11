@@ -64,7 +64,8 @@ Eight workspaces are configured:
 7. Tools
 8. Scratch
 
-Application assignments are maintained in `50-rules.conf`.
+Application assignments are maintained in `50-rules.conf`. The TeamSpeak 3
+main window opens on Chat with a tiled width of 604 px.
 Thunar always opens on Files. On the 1920-pixel internal display, the tiled
 Steam Friends List and KeePassXC are restored to their previous widths
 of 732 px and 753 px, respectively.
