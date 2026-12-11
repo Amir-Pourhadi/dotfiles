@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+dnf_command=(dnf)
+if [[ ${1:-} == --sudo ]]; then
+  dnf_command=(sudo dnf)
+  shift
+fi
+
+# Probe the same Fedora metalink before starting a package transaction.
+source /etc/os-release
+metalink="https://mirrors.fedoraproject.org/metalink?repo=updates-released-f${VERSION_ID}&arch=$(uname -m)"
+proxy='socks5h://127.0.0.1:10808'
+
+green='' red='' reset=''
+if [[ -t 2 && ${TERM:-dumb} != dumb && -z ${NO_COLOR:-} ]]; then
+  green=$'\e[32m' red=$'\e[31m' reset=$'\e[0m'
+fi
+
+route='direct connection'
+if ! curl -q --noproxy '*' -fs --max-time 5 -o /dev/null "$metalink"; then
+  if ! curl -q --noproxy '' --proxy "$proxy" -fsS --connect-timeout 5 --max-time 10 -o /dev/null "$metalink"; then
+    printf '%s%s%s\n%s\n' "$red" \
+      "dnfnet: Fedora's updates metalink failed both directly and through Throne ($proxy)." \
+      "$reset" 'Connect Throne and rerun your command.' >&2
+    exit 1
+  fi
+
+  route='Throne proxy'
+  dnf_command+=("--setopt=proxy=$proxy")
+fi
+
+printf '%sdnfnet: Fedora reachable via %s.%s\n' "$green" "$route" "$reset" >&2
+exec "${dnf_command[@]}" "$@"

@@ -22,4 +22,4 @@ alias conf='chezmoi'
 
 alias v='nvim'
 alias cls='clear'
-alias up='sudo dnf upgrade -y --refresh'
+alias up='dnfnet --sudo upgrade -y --refresh'

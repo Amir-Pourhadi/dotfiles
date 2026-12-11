@@ -90,9 +90,12 @@ In tmux, reload the configuration with `Alt+Space`, then `r`. Press
 Catppuccin is installed.
 
 The `system:update` window uses `nm-online` from NetworkManager to wait for
-connectivity before running `dnf`. The `dotfiles` and `tunnel` sessions open
-plain shells in `~/dotfiles` and `~/Projects/tunnel`, respectively. Missing
-session directories fall back to the home directory.
+connectivity before running `dnfnet`. The same helper is used by `up` in
+Zsh. It probes Fedora directly, then falls back to Throne's local SOCKS5
+proxy at `127.0.0.1:10808` if needed. TUN mode is optional.
+The `dotfiles` and `tunnel` sessions open plain shells in `~/dotfiles` and
+`~/Projects/tunnel`, respectively. Missing session directories fall back to the
+home directory.
 
 ### System-wide keyd configuration
 

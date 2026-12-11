@@ -127,7 +127,7 @@ The current layout:
 
 | Session   | Window  | Icon        | Startup command |
 | --------- | ------- | ----------- | --------------- |
-| `system`  | update  | `󰏕`         | `nm-online -q -t 30 && dnf --refresh check-update` |
+| `system`  | update  | `󰏕`         | `nm-online -q -t 30 && dnfnet --refresh check-update` |
 | `system`  | files   | `󰝰`         | `yazi` |
 | `system`  | monitor | ``         | `btop` |
 | `system`  | logs    | `󰯁`         | `journalctl -b -p warning` |
@@ -140,8 +140,12 @@ The current layout:
 | `tunnel`  | shell   | ``         | — |
 
 The network wait avoids starting `dnf` before NetworkManager reports a
-connection; if the wait times out the update is skipped. The `dotfiles` and
-`tunnel` sessions start in `~/dotfiles` and `~/Projects/tunnel`, respectively.
+connection; if the wait times out the check is skipped. `dnfnet` uses the
+same direct-first, Throne-fallback behavior as the
+[Zsh `up` shortcut](../zsh/PROJECT.md#key-behavior).
+
+The `dotfiles` and `tunnel` sessions start in `~/dotfiles` and
+`~/Projects/tunnel`, respectively.
 Their windows open plain shells. The `shell` icon is declared explicitly so
 the fallback glyph is visible in the layout source.
 

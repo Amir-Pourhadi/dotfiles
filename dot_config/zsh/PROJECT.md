@@ -63,6 +63,11 @@ dot_config/zsh/
 - FZF provides history, file, and directory widgets.
 - History is shared between active shell sessions.
 - The `cd` alias uses Zoxide when available; otherwise `cd` is built in.
+- `up` runs the usual `sudo dnf upgrade -y --refresh` through `dnfnet`.
+  The helper probes Fedora's updates metalink directly and uses Throne's
+  local SOCKS5 proxy only if the direct probe fails and the proxy works.
+  Throne must be connected for fallback; TUN mode is optional.
+  Use `dnfnet` for other DNF commands or `dnfnet --sudo` when they need root.
 - Completion caches are versioned by Zsh and checked for unsafe permissions.
 - An inherited SSH agent is preserved; the local agent socket is used only as a fallback if it exists.
 - PATH entries are unique. Bun's global bin directory (`~/.bun/bin`) comes
