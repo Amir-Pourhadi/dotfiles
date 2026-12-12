@@ -2,7 +2,9 @@
 @define-color mode_help_background #1e1e2e;
 
 #custom-sway-mode.default {
-  color: #89b4fa;
+  background-image: url("fedora-mark.svg");
+  background-position: 12px center;
+  background-repeat: no-repeat;
 }
 
 #custom-sway-mode.go, #mode-help.go { color: #a6e3a1; }

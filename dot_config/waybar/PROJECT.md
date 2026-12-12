@@ -74,7 +74,8 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 ### custom/sway-mode
 
-Shows a blue Fedora icon at idle and replaces it with the active mode's icon.
+Shows the blue Fedora “f” (`fedora-mark.svg`) at idle and replaces it with the
+active mode's icon.
 Mode names are not displayed. The icon sits directly on the bar, followed by
 a dot in the window title color with equal spacing on both sides. Its color
 changes without moving the workspace buttons. After two seconds, a separate

@@ -13,7 +13,7 @@ from gi.repository import GLib, Gtk, GtkLayerShell
 
 
 ICONS = {
-    "default": "",
+    "default": "\u2007",  # Reserve space for the Fedora mark in mode-help.css.
     "Go": "󰁔",
     "Open": "",
     "Move": "󰆾",
@@ -28,7 +28,7 @@ DOT_COLOR = "#888888"  # Matches the #window color in waybar/style.css.
 
 # Fixed per-glyph padding keeps every mode the same width without Pango measurement.
 ICON_MARKUP = {
-    "": "\u2009\u2003",
+    "\u2007": "\u2009\u2007\u2003",
     "󰁔": "\u2009\u200a\u200a\u200a󰁔\u2002\u2009\u200a\u200a\u200a",
     "": "\u2009\u2003",
     "󰆾": "\u2009\u200a󰆾\u2002\u2009\u2009\u200a",
