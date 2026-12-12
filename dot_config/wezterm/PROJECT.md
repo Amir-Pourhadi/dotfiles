@@ -13,7 +13,8 @@ such as terminal applications launched by Fuzzel, run directly.
 - [Vazir Code](https://github.com/rastikerdar/vazir-code-font/releases/tag/v1.1.2)
   for Persian and Noto Color Emoji for emoji. Install `Vazir-Code.ttf` in
   `~/.local/share/fonts/` on a fresh machine.
-- Default ANSI colors on a black background at 88% opacity.
+- Catppuccin Mocha with more saturated ANSI colors, including coral red and
+  golden yellow, on a black background at 88% opacity.
 - No decorations, tab bar, or added padding. Centered content balances any
   leftover pixels; use a recent nightly build that supports
   `window_content_alignment`.

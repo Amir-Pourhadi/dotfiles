@@ -40,8 +40,13 @@ config.bidi_enabled = true
 config.bidi_direction = "AutoLeftToRight"
 
 -- ----- Colors -----
--- Keep WezTerm's default ANSI palette from the side-by-side comparison.
-config.colors = { background = "#000000" }
+config.color_scheme = "Catppuccin Mocha"
+config.colors = {
+	background = "#000000",
+	-- ANSI order: black, red, green, yellow, blue, magenta, cyan, white.
+	ansi = { "#313244", "#ff5f68", "#7cdb76", "#ffc14d", "#7daeff", "#ef81e4", "#4ddbc5", "#bac2de" },
+	brights = { "#6c7086", "#ff7d85", "#a3f489", "#ffe071", "#a2c6ff", "#ffa1ef", "#76f5e1", "#f5e0dc" },
+}
 config.window_background_opacity = 0.88
 
 -- ----- Keybindings -----
