@@ -75,6 +75,7 @@ dotfiles/
 │   ├── gtk-4.0/
 │   ├── keyd/
 │   ├── nvim/
+│   ├── opencode/
 │   ├── proxychains/
 │   ├── starship.toml
 │   ├── sway/

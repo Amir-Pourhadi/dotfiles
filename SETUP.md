@@ -23,6 +23,8 @@ and awww alongside Sway. Install the components you use:
   GTK4 links resolve.
 - For the terminal: a recent WezTerm nightly build and the Persian and emoji
   fallback fonts listed in the [WezTerm project docs](dot_config/wezterm/PROJECT.md).
+- For OpenCode: install it separately. The [OpenCode project docs](dot_config/opencode/PROJECT.md)
+  describe the theme and version-gated terminal plugins.
 - For the shell: Starship, Zoxide, FZF, and other optional tools listed in
   [the Zsh project docs](dot_config/zsh/PROJECT.md).
 - For ordered desktop startup: NetworkManager, BlueZ, and the installed apps

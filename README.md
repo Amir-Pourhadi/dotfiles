@@ -22,6 +22,7 @@ The repository includes configurations for:
 - Dunst
 - Wallpaper automation
 - WezTerm
+- [OpenCode](dot_config/opencode/PROJECT.md)
 - tmux
 - Zsh
 - Neovim
