@@ -9,7 +9,7 @@ Fuzzel is the primary application launcher and command interface for the Fedora 
 - **Version:** 1.15.0
 - **Configuration:** `~/.config/fuzzel/fuzzel.ini`
 - **Scripts:** `~/.config/fuzzel/scripts/`
-- **Terminal:** Ghostty
+- **Terminal:** WezTerm
 - **Font:** Inter, 13px
 - **Theme:** Catppuccin-inspired
 
@@ -22,7 +22,7 @@ The main configuration defines:
 - Top-anchored launcher with a 150px vertical margin.
 - FZF matching mode and match counter.
 - Ten visible entries.
-- Ghostty as the terminal.
+- `wezterm start --` as the command for desktop entries that require a terminal.
 - Overlay layer.
 - Catppuccin-inspired colors.
 - Custom keyboard bindings for navigation and script actions.
@@ -113,7 +113,7 @@ Commands used by the launcher scripts:
 | `swaymsg`      | Window switching                                    |
 | `notify-send`  | User feedback                                       |
 | `xdg-open`     | Opening URLs and files                              |
-| `ghostty`      | Terminal integration                                |
+| `wezterm`      | Terminal integration                                |
 | `setsid`       | Detached application launching                      |
 
 Other utilities used include Bash, Python 3, `awk`, and `sed`.

@@ -15,7 +15,7 @@ Priorities:
 - OS: Fedora 45 Sway Edition
 - Window manager: Sway 1.12
 - Shell: Zsh
-- Terminal: Ghostty
+- Terminal: WezTerm
 - Launcher: Fuzzel
 - Notification daemon: Dunst
 - Status bar: Waybar
@@ -41,7 +41,7 @@ Keep configuration organized by responsibility. Use the existing numbered naming
 - Fuzzel: application launcher and custom scripts.
 - Dunst: notifications and notification archive.
 - Waybar: status bar.
-- Ghostty: terminal.
+- WezTerm: terminal.
 - awww: wallpaper rendering.
 - NetworkManager applet: network tray integration.
 - Blueman: Bluetooth tray integration.

@@ -9,7 +9,7 @@ The goal is to maintain a clean, modular, and consistent desktop environment wit
 - **OS:** Fedora Linux
 - **Window Manager:** Sway
 - **Shell:** Zsh
-- **Terminal:** Ghostty
+- **Terminal:** WezTerm
 - **Editor:** Neovim
 - **Theme:** Catppuccin
 
@@ -21,7 +21,7 @@ The repository includes configurations for:
 - Fuzzel
 - Dunst
 - Wallpaper automation
-- Ghostty
+- WezTerm
 - tmux
 - Zsh
 - Neovim

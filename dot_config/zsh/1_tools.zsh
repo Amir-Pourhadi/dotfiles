@@ -12,8 +12,7 @@ bindkey -v
 
 # ----- Vi Mode Cursor -----
 
-# Ghostty's shell integration sets a bar at every prompt; its cursor feature is
-# disabled in Ghostty so these hooks control the shape instead.
+# Set the cursor shape when ZLE starts and when its vi keymap changes.
 zle-keymap-select() {
   if [[ "$KEYMAP" == vicmd || "$KEYMAP" == visual ]]; then
     print -n -- $'\e[1 q'  # blinking block

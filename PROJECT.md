@@ -12,7 +12,7 @@ This document describes the user's actual machine, configuration environment, re
 | Window Manager   | Sway                   |
 | Display Server   | Wayland                |
 | Shell            | Zsh                    |
-| Terminal         | Ghostty                |
+| Terminal         | WezTerm                |
 | Editor           | Neovim                 |
 | Package Manager  | DNF                    |
 | Dotfiles Manager | chezmoi                |
@@ -37,7 +37,7 @@ Main applications and tools include:
 - Dunst
 - Waybar
 - keyd
-- Ghostty
+- WezTerm
 - tmux
 - Neovim
 - Zsh
@@ -71,7 +71,6 @@ dotfiles/
 │   ├── aria2/
 │   ├── dunst/
 │   ├── fuzzel/
-│   ├── ghostty/
 │   ├── gtk-3.0/
 │   ├── gtk-4.0/
 │   ├── keyd/
@@ -83,6 +82,7 @@ dotfiles/
 │   ├── tmux/
 │   ├── wallhaven/
 │   ├── waybar/
+│   ├── wezterm/
 │   ├── xkb/
 │   └── zsh/
 │

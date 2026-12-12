@@ -32,7 +32,7 @@ APPS=(
   "thunar:thunar"
   "KeePassXC:keepassxc"
   "Throne:Throne,ThroneCore"
-  "ghostty:ghostty"
+  "WezTerm:wezterm-gui"
 )
 
 # Leave Dunst and the user bus available to report any failure. Systemd

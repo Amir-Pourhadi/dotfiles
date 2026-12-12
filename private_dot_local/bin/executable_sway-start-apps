@@ -83,7 +83,7 @@ else
   notify_workspace warning "Proxy is not set; Firefox launched without a verified proxy."
   launch Firefox 'firefox$' firefox
 fi
-launch Ghostty 'ghostty$' ghostty
+launch WezTerm '^org\.wezfurlong\.wezterm$' 'wezterm start'
 
 telegram_command='gtk-launch org.telegram.desktop'
 for desktop_file in "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/org.telegram.desktop.*.desktop; do

@@ -20,7 +20,7 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Sway
 - [x] Wallpaper automation (scripts and systemd user units)
 - [x] Neovim
-- [x] Ghostty
+- [x] WezTerm
 - [x] tmux
 - [x] Zsh
 - [x] Waybar
@@ -51,8 +51,8 @@ Project roadmap for building and maintaining the dotfiles repository.
   and Utils distinct icons and colors. Show a styled shortcut panel below
   the bar after two seconds and keep it visible until the mode changes.
   Keep the help in sync with the Sway bindings.
-- [x] Fix Ghostty's `<=>` alignment without disabling ligatures. The hinted
-  Maple Mono NF v7.9 build passed the live comparison at 16.85 pt.
+- [x] Keep ligatures enabled with hinted Maple Mono NF v7.9; verify `<=>`
+  shaping in WezTerm at 16 pt.
 - [x] Make the tmux status line transparent while keeping the rounded window
   tabs, using Catppuccin's `@catppuccin_status_background` option.
 - [x] Upgrade tmux with modular config, a declarative layout restored at login,

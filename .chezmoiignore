@@ -12,3 +12,13 @@ etc/**
 
 tools
 tools/**
+
+# ----- Local Scratch Files -----
+
+tmp
+tmp/**
+
+# ----- Archived Ghostty Configuration -----
+
+.config/ghostty
+.config/ghostty/**

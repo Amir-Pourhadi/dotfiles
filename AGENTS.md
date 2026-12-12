@@ -13,7 +13,7 @@ The goal is a unified, minimal, maintainable configuration across terminal, edit
 - Sway
 - Fuzzel
 - Dunst
-- Ghostty
+- WezTerm
 - tmux
 - Zsh
 - Neovim

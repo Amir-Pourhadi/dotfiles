@@ -21,6 +21,8 @@ and awww alongside Sway. Install the components you use:
   and Catppuccin Mocha Mauve GTK. Place the GTK theme in
   `~/.local/share/themes/catppuccin-mocha-mauve-standard+default` so the
   GTK4 links resolve.
+- For the terminal: a recent WezTerm nightly build and the Persian and emoji
+  fallback fonts listed in the [WezTerm project docs](dot_config/wezterm/PROJECT.md).
 - For the shell: Starship, Zoxide, FZF, and other optional tools listed in
   [the Zsh project docs](dot_config/zsh/PROJECT.md).
 - For ordered desktop startup: NetworkManager, BlueZ, and the installed apps

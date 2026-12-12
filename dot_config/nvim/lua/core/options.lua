@@ -21,6 +21,8 @@ opt.expandtab = true
 opt.tabstop = 2
 opt.shiftwidth = 2
 opt.smartindent = false
+-- Leave mixed Persian and English text layout to WezTerm.
+opt.termbidi = true
 
 -- ----- Line Wrapping And Scrolling -----
 opt.wrap = true

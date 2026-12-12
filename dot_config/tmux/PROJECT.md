@@ -2,7 +2,7 @@
 
 ## Overview
 
-A minimal tmux configuration integrated with Ghostty, Zsh, and Catppuccin Mocha.
+A minimal tmux configuration integrated with WezTerm, Zsh, and Catppuccin Mocha.
 
 Priorities:
 
@@ -77,9 +77,9 @@ The session picker's preview frame and labels use the terminal background.
 Copy mode uses vi keys: `v` selects, `y` or `Enter` copies via OSC52,
 `C-v` toggles rectangle selection, `q` and `Escape` clear the selection.
 
-`get-clipboard request` makes applications that ask for the clipboard (such as
-OpenCode's paste binding) receive the client's system clipboard. tmux 3.8
-defaults to its own paste buffer, which would paste stale content instead.
+`get-clipboard request` forwards clipboard queries to the attached terminal
+instead of replying from tmux's paste buffer. WezTerm ignores OSC 52 clipboard
+reads; use its `Ctrl+Shift+V` paste binding for text from the desktop clipboard.
 
 Splits inherit the current pane's working directory.
 
@@ -168,7 +168,7 @@ paths relative to HOME.
 
 ## Terminal Integration
 
-Ghostty features that Catppuccin does not declare are appended in
+Terminal features that Catppuccin does not declare are appended in
 `60-theme.conf` after TPM loads: `extkeys`, `RGB`, `sync`, `hyperlinks`, and
 `osc7`. Extended keys give Neovim unambiguous modified-key sequences, which
 keeps the vim-aware `Ctrl+h/j/k/l` bindings predictable. `allow-passthrough on`

@@ -209,11 +209,13 @@ Visual direction:
 - Consistent visual language across desktop applications.
 - Avoid excessive decoration and visual clutter.
 
-The broader desktop theme aims for consistency across Ghostty, tmux, Neovim, Zsh, and Fuzzel.
+The broader desktop theme aims for consistency across WezTerm, tmux, Neovim, Zsh, and Fuzzel.
 
 ## Workflow
 
 - tmux is the primary terminal multiplexer.
+- `termbidi` lets WezTerm lay out mixed Persian and English text. Keep
+  `rightleft` off in that terminal to avoid a second reordering pass.
 - vim-tmux-navigator provides navigation between Neovim and tmux panes.
 - Snacks terminal is intended for occasional commands, not as a replacement for tmux.
 - Press `Esc` in the Snacks terminal to return to Neovim Normal mode.
