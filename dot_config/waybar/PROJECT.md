@@ -20,6 +20,7 @@ The configuration consists of:
 - `style.css`: Colors, typography, spacing, transitions, and tooltips.
 - `mode-help.css`: Shared mode colors and shortcut panel styling.
 - `~/.local/bin/waybar-sway-mode`: Reads Sway binding modes and displays shortcut help.
+- `~/.local/bin/waybar-clock`: Cycles the clock through time and both calendar dates.
 
 ## Layout
 
@@ -63,23 +64,30 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 ### tray
 
-- Icon size: 18px.
-- Spacing: 8px, with an 18px minimum slot width to center narrower icons.
+- Icon size: 18px. CSS scales the last two slots, where the configured tray order
+  places Bluetooth and NetworkManager. If either applet is absent, another icon
+  may occupy a scaled slot.
+- All tray slots are 22px wide with 10px between them, for a slightly wider 32px pitch.
+- Keep a 12px gap between the last tray slot and the clock chevron.
 
-### clock
+### custom/clock
 
-- 24-hour format with seconds (`HH:MM:SS`), refreshed once per second.
-- Full date displayed in the tooltip.
-- Plain time with a dot separator and equal spacing; fixed width so the tray stays put.
+- Defaults to 24-hour time with seconds (`HH:MM:SS`), refreshed once per second.
+- Left-click cycles time → Gregorian date (`Sun 13 Dec`) → Shamsi date
+  (for example, `یک‌شنبه ۲۲ آذر`) → time; the clock keeps the default cursor.
+- After 30 seconds without a click, returns to time; each click restarts the timer.
+- The clock width follows its current text; temporary date modes may shift the tray.
+- The left-pointing chevron (`separator-clock.svg`) has a 12px gap on both sides.
 
 ### custom/sway-mode
 
 Shows the blue Fedora “f” (`fedora-mark.svg`) at idle and replaces it with the
 active mode's icon.
 Mode names are not displayed. The icon sits directly on the bar, followed by
-a dot in the window title color with equal spacing on both sides. Its color
-changes without moving the workspace buttons. After two seconds, a separate
-click-through box appears below the bar with the shortcut rows.
+a right-pointing chevron (`separator.svg`), with a 10px gap on each side.
+The badge has a fixed width so switching modes does not move the workspace
+buttons. After two seconds, a separate click-through box appears below the bar
+with the shortcut rows.
 The box sits 8 px from the left edge and 8 px below the bar.
 The icon and panel use Catppuccin Mocha, with a distinct accent for each mode.
 When Sway leaves or switches modes, the box closes before the icon updates.
@@ -124,7 +132,8 @@ The current visual design is intentional. Do not replace colors or adjust typogr
 
 - Waybar
 - Sway
-- Python 3 with `python3-gobject` and `gtk-layer-shell` for mode help
+- Python 3 for the clock helper; `python3-gobject` and `gtk-layer-shell` for mode help
+- GNU coreutils `date` and the generated `fa_IR` locale for Shamsi dates
 - Maple Mono NF
 - Inter
 - Nerd Font glyph support

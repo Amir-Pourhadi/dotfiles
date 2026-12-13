@@ -23,20 +23,18 @@ ICONS = {
     "Media": "",
 }
 UNKNOWN_ICON = "󰋗"
-DOT = "•"
-DOT_COLOR = "#888888"  # Matches the #window color in waybar/style.css.
 
-# Fixed per-glyph padding keeps every mode the same width without Pango measurement.
+# Per-glyph left padding aligns the active icon with the Fedora mark.
 ICON_MARKUP = {
-    "\u2007": "\u2009\u2007\u2003",
-    "󰁔": "\u2009\u200a\u200a\u200a󰁔\u2002\u2009\u200a\u200a\u200a",
-    "": "\u2009\u2003",
-    "󰆾": "\u2009\u200a󰆾\u2002\u2009\u2009\u200a",
-    "󰖲": "\u2009\u200a\u200a\u200a󰖲\u2002\u2009\u200a\u200a\u200a",
-    "": "\u2009\u2003",
-    "": "\u2009\u200a\u2002\u2009\u2009\u200a",
-    "": "\u2009\u2003",
-    "󰋗": "\u2009\u200a\u200a󰋗\u2002\u2009\u2009",
+    "\u2007": "\u2009\u2007",
+    "󰁔": "\u2009\u200a\u200a\u200a󰁔",
+    "": "\u2009",
+    "󰆾": "\u2009\u200a󰆾",
+    "󰖲": "\u2009\u200a\u200a\u200a󰖲",
+    "": "\u2009",
+    "": "\u2009\u200a",
+    "": "\u2009",
+    "󰋗": "\u2009\u200a\u200a󰋗",
 }
 
 # Keep in sync with dot_config/sway/config.d/70-modes.conf and PROJECT.md.
@@ -184,8 +182,7 @@ def main():
     current_mode = "default"
 
     def update_badge(mode):
-        separator = f'<span size="100%" color="{DOT_COLOR}">{DOT}</span>'
-        text = ICON_MARKUP[ICONS.get(mode, UNKNOWN_ICON)] + separator
+        text = ICON_MARKUP[ICONS.get(mode, UNKNOWN_ICON)]
         classes = [mode.lower()]
         try:
             print(json.dumps({"text": text, "class": classes}), flush=True)

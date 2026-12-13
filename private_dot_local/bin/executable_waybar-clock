@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+
+import datetime
+import fcntl
+import json
+import locale
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+TIMEOUT_SECONDS = 30
+PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+SHANBE_COMPOUND = re.compile(r"(یک|سه|پنج)(?: |\u200c)?شنبه")
+ZWNJ = "\u200c"
+
+
+def runtime_state_path():
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime_dir or not Path(runtime_dir).is_dir():
+        return None
+    return Path(runtime_dir) / "waybar-clock-mode"
+
+
+def read_mode(state_path):
+    if state_path is None:
+        return 0
+
+    try:
+        mode, last_click = state_path.read_text(encoding="ascii").split()
+        mode = int(mode)
+        elapsed = time.monotonic() - float(last_click)
+    except (OSError, ValueError):
+        return 0
+
+    if mode not in (1, 2) or not 0 <= elapsed < TIMEOUT_SECONDS:
+        return 0
+    return mode
+
+
+def write_mode(state_path, mode):
+    temporary_path = state_path.with_name(f"{state_path.name}.{os.getpid()}.tmp")
+    descriptor = os.open(temporary_path, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+    with os.fdopen(descriptor, "w") as state_file:
+        state_file.write(f"{mode} {time.monotonic()}\n")
+    os.replace(temporary_path, state_path)
+
+
+def cycle_mode():
+    state_path = runtime_state_path()
+    if state_path is None:
+        return
+
+    lock_path = state_path.with_suffix(".lock")
+    descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    with os.fdopen(descriptor, "r+") as lock_file:
+        fcntl.flock(lock_file, fcntl.LOCK_EX)
+        next_mode = (read_mode(state_path) + 1) % 3
+        if next_mode:
+            write_mode(state_path, next_mode)
+        else:
+            state_path.unlink(missing_ok=True)
+
+
+def shamsi_date(now):
+    try:
+        result = subprocess.run(
+            ["date", f"--date=@{int(now.timestamp())}", "+%A %-d %B"],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+            env=dict(os.environ, LC_ALL="fa_IR"),
+        )
+    except (OSError, subprocess.CalledProcessError, UnicodeError):
+        return None
+
+    date_text = result.stdout.strip()
+    if date_text.isascii():
+        # An unavailable fa_IR locale makes date fall back to Gregorian output.
+        return None
+    date_text = SHANBE_COMPOUND.sub(
+        lambda match: f"{match.group(1)}{ZWNJ}شنبه",
+        date_text,
+    )
+    return date_text.translate(PERSIAN_DIGITS)
+
+
+def show_clock():
+    locale.setlocale(locale.LC_TIME, "C")
+    state_path = runtime_state_path()
+    previous_tick = None
+    previous_output = None
+    shamsi_day = None
+    shamsi = None
+
+    while True:
+        # Clicks publish state atomically, so only writers need the lock.
+        mode = read_mode(state_path)
+        second = int(time.time())
+        tick = (mode, second)
+        if tick == previous_tick:
+            time.sleep(0.1)
+            continue
+        previous_tick = tick
+        now = datetime.datetime.fromtimestamp(second)
+        if mode == 1:
+            text = now.strftime("%a %d %b")
+            state = "gregorian"
+        elif mode == 2:
+            if now.date() != shamsi_day:
+                shamsi = shamsi_date(now)
+                shamsi_day = now.date()
+            text = shamsi or "Shamsi unavailable"
+            state = "shamsi"
+        else:
+            text = now.strftime("%H:%M:%S")
+            state = "time"
+
+        output = {"text": text, "class": state}
+        if output != previous_output:
+            print(json.dumps(output, ensure_ascii=False), flush=True)
+            previous_output = output
+        time.sleep(0.1)
+
+
+def main():
+    if sys.argv[1:] == ["cycle"]:
+        cycle_mode()
+    elif not sys.argv[1:]:
+        show_clock()
+    else:
+        raise SystemExit(f"Usage: {Path(sys.argv[0]).name} [cycle]")
+
+
+if __name__ == "__main__":
+    main()

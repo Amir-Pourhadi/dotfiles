@@ -75,7 +75,6 @@ def check_modes():
     markup = literal("ICON_MARKUP")
     help_rows = literal("HELP")
     unknown = literal("UNKNOWN_ICON")
-    dot_color = literal("DOT_COLOR")
 
     def displayed_keys(text):
         result = {}
@@ -116,12 +115,6 @@ def check_modes():
     for mode, keys in displayed_keys(config).items():
         if [row[0] for row in help_rows.get(mode, [])] != keys:
             raise SystemExit(f"Waybar help shortcuts for {mode} differ from Sway bindings.")
-    window_color = re.search(
-        r"#window\s*\{[^}]*?color:\s*(#[0-9a-fA-F]{6})",
-        (CONFIG / "waybar/style.css").read_text(), re.S,
-    )
-    if not window_color or window_color.group(1).lower() != dot_color.lower():
-        raise SystemExit("Waybar helper dot color differs from the window title color.")
 
 
 def check_shutdown():
