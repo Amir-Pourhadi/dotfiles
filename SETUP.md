@@ -191,9 +191,10 @@ chezmoi status
 Then validate the relevant applications and services using the instructions in their project-specific documentation.
 
 Before applying changes, run `python3 tools/check.py` from the source repository
-on Fedora with `luajit` installed. It checks script syntax, Sway/Waybar
-workspace and mode consistency, Starship, Sway, and systemd units and timeout
-drop-ins without changing the live configuration.
+on Fedora with `luajit`, `bun`, and `jq` installed. It checks script syntax,
+Sway/Waybar workspace and mode consistency, Starship, Sway, systemd units and
+timeout drop-ins, local OpenCode plugin imports, and the archive badge icons
+passed to Fuzzel without changing the live configuration.
 Test login, controller input, and clipboard behavior separately after approved
 deployment.
 

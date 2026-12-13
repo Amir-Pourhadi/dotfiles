@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+import xml.etree.ElementTree
 from pathlib import Path
 
 
@@ -225,8 +226,98 @@ def check_desktop():
             raise SystemExit(result.stderr.rstrip() or "Sway configuration check failed.")
 
 
+def check_notification_badges(plugin_source, icons):
+    statuses = {
+        "permission.asked": ("approval", "Permission requested"),
+        "form.created": ("question", "Input needed"),
+        "session.execution.succeeded": ("ready", "Turn complete"),
+        "session.execution.failed": ("failed", "Turn failed"),
+    }
+    notifications = {
+        event: (body, icon)
+        for event, body, icon in re.findall(
+            r'"([^"]+)":\s*\{\s*body:\s*"([^"]+)",\s*icon:\s*"([^"]+)"\s*\}',
+            plugin_source,
+        )
+    }
+    if notifications.keys() != statuses.keys():
+        raise SystemExit("OpenCode notification badge fixtures do not cover the plugin's events.")
+
+    records, expected_icons = [], []
+    for event, (status, legacy_title) in statuses.items():
+        body, icon = notifications[event]
+        if icon != f"opencode-notif-{status}.svg":
+            raise SystemExit(f"OpenCode notification has the wrong icon: {event}")
+        records.extend([
+            {"app_name": "OpenCode", "summary": event, "body": body},
+            {"app_name": "OpenCode", "summary": legacy_title},
+        ])
+        expected_icons.extend([icon] * 2)
+
+    with tempfile.TemporaryDirectory() as directory:
+        home = Path(directory)
+        bin_dir = home / ".local/bin"
+        bin_dir.mkdir(parents=True)
+        (home / "icons").symlink_to(icons, target_is_directory=True)
+        (home / "records.json").write_text(json.dumps(records))
+        stubs = {
+            "notif-db": 'cat "$HOME/records.json"',
+            "dunstctl": "printf '0\\n'",
+            "fuzzel": 'cat > "$HOME/rows"\nexit 1',
+        }
+        for name, script in stubs.items():
+            path = bin_dir / name
+            path.write_text(f"#!/usr/bin/env bash\n{script}\n")
+            path.chmod(0o700)
+        subprocess.run(
+            ["bash", CONFIG / "fuzzel/scripts/executable_notif"],
+            env=dict(os.environ, HOME=directory, XDG_CONFIG_HOME=directory,
+                     PATH=f"{bin_dir}:{os.environ['PATH']}"),
+            check=True, timeout=5,
+        )
+        rows = (home / "rows").read_text().splitlines()
+    rendered_icons = [row.partition("\0icon\x1f")[2] for row in rows]
+    if rendered_icons != [str(home / "icons" / icon) for icon in expected_icons]:
+        raise SystemExit("Fuzzel rendered incorrect OpenCode badges for current or legacy notification text.")
+
+
+def check_opencode():
+    plugins = CONFIG / "opencode/plugins"
+    for path in sorted(plugins.rglob("*.ts")):
+        result = subprocess.run(
+            ["bun", "build", str(path), "--target=bun", "--outfile=/dev/null",
+             "--external=@opencode/plugin", "--external=@opencode/plugin/tui",
+             "--external=@opentui/core", "--external=solid-js"],
+            capture_output=True, text=True,
+        )
+        if result.returncode:
+            raise SystemExit(f"{path.relative_to(ROOT)}: {result.stderr.rstrip()}")
+
+    icons = CONFIG / "icons"
+    required_icons = {"opencode.svg"} | {
+        f"opencode-notif-{status}.svg" for status in ("ready", "failed", "question", "approval", "unread")
+    }
+    paths = sorted(icons.glob("*.svg"))
+    missing = required_icons - {path.name for path in paths}
+    if missing:
+        raise SystemExit("Missing OpenCode icons: " + ", ".join(sorted(missing)))
+    # Fuzzel drops content after a nested <svg> and does not render <text>.
+    for path in paths:
+        root = xml.etree.ElementTree.parse(path).getroot()
+        for element in root.iter():
+            local = element.tag.rsplit("}", 1)[-1]
+            if local == "text":
+                raise SystemExit(f"{path.name}: SVG <text> does not render in Fuzzel.")
+            if element is not root and local == "svg":
+                raise SystemExit(f"{path.name}: nested <svg> is dropped by Fuzzel's icon loader.")
+
+    check_notification_badges((plugins / "dunst-notifications/index.ts").read_text(), icons)
+    # cli.json is plain JSON in the source repo (no chezmoi templating).
+    json.loads((CONFIG / "opencode/private_cli.json").read_text())
+
+
 def main():
-    required = ("bash", "zsh", "luajit", "sway", "systemd-analyze")
+    required = ("bash", "zsh", "luajit", "sway", "systemd-analyze", "bun", "jq")
     missing = [name for name in required if not shutil.which(name)]
     if missing:
         raise SystemExit("Missing validation tools: " + ", ".join(missing))
@@ -240,7 +331,8 @@ def main():
     check_shutdown()
     check_startup_timeout()
     check_session_shutdown_coverage()
-    print("Passed: script syntax, Sway/Waybar integration, Starship TOML, and systemd configuration.")
+    check_opencode()
+    print("Passed: script syntax, Sway/Waybar and OpenCode integration, Starship TOML, and systemd configuration.")
 
 
 if __name__ == "__main__":
