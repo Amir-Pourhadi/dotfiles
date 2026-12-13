@@ -1,7 +1,7 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 32,
+  "height": 28,
   "modules-left": [
     "custom/sway-mode",
     "sway/workspaces"
@@ -44,7 +44,7 @@
     "restart-interval": 2
   },
   "sway/window": {
-    "max-length": 80,
+    "max-length": 120,
     "separate-outputs": false,
     "empty-text": ""
   },
@@ -54,8 +54,8 @@
     "tooltip-format": "{:%A, %B %d, %Y}"
   },
   "tray": {
-    "icon-size": 24,
-    "spacing": 16,
+    "icon-size": 18,
+    "spacing": 8,
     "orders": {
       "nm-applet": 40,
       "blueman": 30,

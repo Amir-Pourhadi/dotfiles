@@ -3,6 +3,7 @@
 
 #custom-sway-mode.default {
   background-image: url("fedora-mark.svg");
+  background-size: 18px 18px;
   background-position: 12px center;
   background-repeat: no-repeat;
 }

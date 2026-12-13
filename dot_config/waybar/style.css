@@ -8,13 +8,13 @@ window#waybar {
 #workspaces button {
   all: unset;
   min-height: 16px;
-  min-width: 28px;
-  padding: 0 4px;
-  margin: 2px;
+  min-width: 22px;
+  padding: 0 3px;
+  margin: 1px;
   color: #444;
   transition: all 350ms ease;
   font-family: "Maple Mono NF";
-  font-size: 20px;
+  font-size: 18px;
 }
 
 #workspaces button.urgent {
@@ -50,24 +50,24 @@ window#waybar {
 #mode {
   padding: 0 10px;
   font-family: "Maple Mono NF";
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
 }
 
 #window {
   color: #888888;
   font-family: "Inter", "Vazir Matn";
-  font-size: 19.5px;
+  font-size: 17px;
   font-weight: 600;
 }
 
 #tray {
-  padding: 0 15px 0 12px;
+  padding: 0 8px;
 }
 
 #tray > * {
   /* Keep narrow app icons centered in a full-width tray slot. */
-  min-width: 24px;
+  min-width: 18px;
 }
 
 #custom-sway-mode,
@@ -76,7 +76,7 @@ window#waybar {
   min-width: 126px;
   padding: 0;
   font-family: "Maple Mono NF";
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
   background-color: rgba(255, 255, 255, 0.07);
   border: 1px solid currentColor;
@@ -86,7 +86,7 @@ window#waybar {
 
 #clock {
   /* Dot separator with the same spacing on each side; fixed time width. */
-  min-width: 96px;
+  min-width: 88px;
   padding: 0 8px 0 21px;
   color: #dddddd;
   background-color: transparent;

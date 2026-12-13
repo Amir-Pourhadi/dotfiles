@@ -9,7 +9,7 @@ Priorities:
 - Icon-only workspace navigation.
 - A centered active-window title.
 - A minimal system tray and 24-hour clock.
-- Fixed 32px bar height.
+- Fixed 28px bar height.
 - Preserve the established visual design.
 
 ## Architecture
@@ -31,7 +31,7 @@ The bar is positioned at the top of the screen.
 | Center | `sway/window` |
 | Right | `tray`, `clock` |
 
-The flat 32px bar spans the full screen width with no outer margins.
+The flat 28px bar spans the full screen width with no outer margins.
 
 ## Workspaces
 
@@ -51,20 +51,20 @@ Workspace colors are individually defined in CSS and must be preserved unless a 
 
 - Persistent workspace buttons for workspaces 1–5 and 7.
 - Icon-only format.
-- Equal-width icon slots with a 40px pitch matching the tray's standard slots.
+- Equal-width icon slots with a 30px pitch.
 - Explicit workspace-to-icon mappings.
 - Mouse-wheel switching disabled.
 
 ### sway/window
 
-- Maximum title length: 80 characters.
+- Maximum title length: 120 characters.
 - Does not separate outputs.
 - Empty text when no window title is available.
 
 ### tray
 
-- Icon size: 24px.
-- Spacing: 16px, with a 24px minimum slot width to center narrower icons.
+- Icon size: 18px.
+- Spacing: 8px, with an 18px minimum slot width to center narrower icons.
 
 ### clock
 
@@ -114,6 +114,7 @@ The current CSS defines:
 - Translucent black bar background.
 - Individual colors for focused workspaces.
 - Maple Mono NF for workspace icons, mode, and clock.
+- Matching 18px sizes for workspace glyphs, mode icons, and tray icons.
 - Inter with Vazir Matn fallback for window titles.
 - Existing tooltip styling and workspace transitions.
 
