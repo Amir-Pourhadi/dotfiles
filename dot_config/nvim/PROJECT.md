@@ -37,7 +37,7 @@ Plugin specifications are organized by responsibility and imported explicitly th
 
 | Directory   | Responsibility                                              |
 | ----------- | ----------------------------------------------------------- |
-| `coding/`   | Formatting and TODO comments                                |
+| `coding/`   | Formatting, TODO comments, and WakaTime                     |
 | `editor/`   | Autopairs, commenting, surrounding, Treesitter              |
 | `git/`      | Git signs and integration                                   |
 | `lsp/`      | Completion, LSP, Mason, language tooling                    |
@@ -71,7 +71,7 @@ Plugin specifications are lazy-loaded by default unless explicitly configured ot
 | Git            | gitsigns.nvim                                                              |
 | UI             | snacks.nvim, Catppuccin, lualine.nvim, which-key.nvim, nvim-web-devicons   |
 | Utilities      | todo-comments.nvim, plenary.nvim                                           |
-| Integration    | vim-tmux-navigator                                                         |
+| Integration    | vim-tmux-navigator, vim-wakatime                                           |
 
 Plugin loading should remain intentional. Avoid adding dependencies when native Neovim functionality is sufficient.
 
