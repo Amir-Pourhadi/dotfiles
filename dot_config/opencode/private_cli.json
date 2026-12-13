@@ -50,7 +50,27 @@
   },
   "keybinds": {
     "diff.open": "<leader>d",
-    "session.aside": "<leader>?"
+    "session.aside": "<leader>?",
+    "opencode.status": "none",
+    "prompt.stash": "<leader>s",
+    "prompt.stash.pop": "<leader>p",
+    "prompt.stash.list": "<leader>h",
+    "session.line.up": "ctrl+alt+y,alt+k",
+    "session.line.down": "ctrl+alt+e,alt+j",
+    "session.message.next": "alt+n",
+    "session.message.previous": "alt+p",
+    "session.tab.next": "ctrl+tab,alt+down,alt+l",
+    "session.tab.previous": "ctrl+shift+tab,alt+up,alt+h",
+    "diff.next_file": "n",
+    "diff.previous_file": "p",
+    "diff.next_hunk": "],ctrl+n",
+    "diff.previous_hunk": "[,ctrl+p",
+    "which-key.scroll.down": "ctrl+alt+down,ctrl+alt+n,j",
+    "which-key.scroll.up": "ctrl+alt+up,ctrl+alt+p,k",
+    "which-key.group.next": "ctrl+alt+right,ctrl+alt+],l",
+    "which-key.group.previous": "ctrl+alt+left,ctrl+alt+[,h",
+    "which-key.home": "ctrl+alt+home,gg",
+    "which-key.end": "ctrl+alt+end,shift+g"
   },
   "leader": {
     "timeout": 2000

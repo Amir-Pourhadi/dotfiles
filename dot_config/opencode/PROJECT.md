@@ -20,7 +20,29 @@ when a delete confirmation is selected.
 The OpenCode leader is `Ctrl+X`, sent by the keyd `K+D` chord. Use
 `leader d` for `/diff`, `leader ?` for `/btw`, and `leader f` or `/find`
 to search the current session transcript. Session search requires the
-`experimental.session-find` CLI setting.
+`experimental.session-find` CLI setting. Use `leader s` to stash a draft,
+`leader p` to restore the latest stash, and `leader h` to list stashes.
+OpenCode status has no keybinding; use `/status`.
+
+Vim-style navigation complements the leader bindings without consuming
+typed letters in the prompt: the transcript scrolls with `Alt+j/k` (line,
+in addition to the default `Ctrl+Alt+e/y`) and `Alt+n/p` (next/previous
+message), tabs switch with `Alt+l/h`, the diff viewer navigates files
+with bare `n`/`p` and hunks with `Ctrl+n/p`, and the which-key panel
+takes bare `h`/`l`. No `Alt+Shift` letter bindings are
+used anywhere in OpenCode, because Sway's `grp:alt_shift_toggle` switches
+the keyboard layout on that chord. In the `/` and `@` autocomplete popup,
+`Ctrl+n`/`Ctrl+p` and the arrows move through suggestions; bare `hjkl`
+stays text there so file names remain filterable.
+
+Select-style dialogs (models, sessions, command palette) open in a vim
+normal mode provided by `plugins/vim-dialog/tui.ts`: `j`/`k` move,
+`h`/`l` page, `gg`/`G` jump to the first/last item,
+`q` closes, and Enter submits. Press `/` or `i` to focus the search input and
+type, and `Esc` to return to normal mode. The plugin only activates for
+dialogs with a search input and a scrollable list, and depends on the
+OpenCode 2.5.1 dialog layer like the other plugins. To disable it, add
+`"-vim.dialog"` to the `plugins` list in `cli.json`.
 
 ## Permissions
 
