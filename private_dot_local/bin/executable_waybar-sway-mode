@@ -92,6 +92,7 @@ HELP = {
         ("w", "Window Switcher"),
         ("e", "Emoji Picker"),
         ("n", "Notifications"),
+        ("o", "OpenCode"),
     ],
     "Media": [
         ("␣", "Play / Pause"),

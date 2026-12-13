@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -u
+
+focus_helper="$HOME/.local/bin/opencode-notification-focus"
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+icon="$icon_dir/opencode.svg"
+
+valid_index() {
+  [[ "$1" =~ ^[0-9]+$ ]]
+}
+
+entries=$("$focus_helper" --inbox) || entries='[]'
+if ! jq -e 'length > 0' <<< "$entries" >/dev/null; then
+  printf 'No OpenCode sessions are open\n' |
+    fuzzel --dmenu --lines 1 --prompt "󱙺   " >/dev/null
+  exit 0
+fi
+
+choice=$(
+  jq -r --arg dir "$icon_dir" '
+    def one_line: gsub("[\u0000-\u001f\u007f]+"; " ");
+    .[] |
+    (if .status == null then $dir + "/opencode.svg"
+     elif .status == "error" then $dir + "/opencode-notif-failed.svg"
+     else $dir + "/opencode-notif-" + .status + ".svg" end) as $icon |
+    "\(.title)\(if .project == "" then "" else " — " + .project end)" |
+    one_line + "\u0000icon\u001f" + $icon
+  ' <<< "$entries" |
+    fuzzel --dmenu --index --width 90 --prompt "󱙺   " --mesg "Enter focus session"
+) || exit 0
+
+valid_index "$choice" || exit 1
+target=$(jq -er --argjson index "$choice" '.[$index] | select(.id and .pane) | [.id, .pane] | @tsv' <<< "$entries") || exit 1
+IFS=$'\t' read -r session pane <<< "$target"
+
+if ! "$focus_helper" --pane "$pane" "$session"; then
+  notify-send --app-name=OpenCode --icon="$icon" "Session unavailable" "The OpenCode tab could not be reached."
+  exit 1
+fi

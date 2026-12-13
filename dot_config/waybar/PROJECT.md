@@ -108,7 +108,7 @@ Space binding for Terminal is intentionally omitted.
 | Move | w, t, a, f, m, g, o, s (workspaces) |
 | Window | w, f, s, p, e, t, k |
 | Utils | n, f, s, k |
-| Run | ␣, c, f, g, v, w, e, n |
+| Run | ␣, c, f, g, v, w, e, n, o |
 | Media | ␣, p, P, L, H, x, h, l, i, o, s, c, m |
 
 When adding or deleting a Sway mode, update this section and the helper's

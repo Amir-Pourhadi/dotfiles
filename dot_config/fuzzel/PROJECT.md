@@ -46,6 +46,7 @@ All launcher entry points are located in `scripts/`.
 | `files`   | Search XDG user folders and `~/Projects`, then open files, reveal their folders, or copy paths. |
 | `games`   | Game launcher. Lists games and Steam from the same catalog as `apps`.                           |
 | `notif`   | Browse and manage archived Dunst notifications.                                                 |
+| `opencode` | List all open OpenCode tabs grouped by tmux session, then focus the selected tab.                  |
 | `windows` | Search open Sway windows and focus the selected window.                                         |
 
 `apps` and `games` share one catalog implementation. `apps --games` is the mode
@@ -88,6 +89,7 @@ Current Run-mode shortcuts:
 | `w`     | Window switching                         |
 | `e`     | Emoji picker                             |
 | `n`     | Notification history                     |
+| `o`     | OpenCode sessions                        |
 
 The main launcher is available through `$mod+space`; the game launcher is
 `$mod+space` then `g`.
@@ -137,6 +139,23 @@ Database operations are handled by:
 ```
 
 The helper supports listing, deleting individual records, and clearing the archive.
+
+While a popup is visible, **Live notification actions** opens Dunst's own
+action and link picker for all displayed popups. Dunst discards application
+buttons when their popups close.
+
+New OpenCode entries also offer **Focus OpenCode** in their archive details.
+It uses the archived session ID to find the running terminal even after the
+popup closes. Other archived entries keep **Open / focus**.
+
+The separate `opencode` script lists all open tabs grouped by tmux session,
+with tabs needing a response first. Each row shows the OpenCode icon with a
+small status badge: green check for a ready response, red cross for a
+failure, yellow marks for pending input, and a blue dot for unread activity.
+The notification history uses the same composite icons for archived OpenCode
+entries, including older entries that stored only the status text.
+Select a tab to focus it and its terminal. The menu reads the
+running TUI rather than the notification archive.
 
 The archive is limited to 2,000 records. Volume and brightness OSD notifications are excluded.
 

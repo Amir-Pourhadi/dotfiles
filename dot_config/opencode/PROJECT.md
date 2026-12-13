@@ -51,6 +51,31 @@ The server allows routine shell commands and asks for `rm` and `sudo`.
 The TUI prompts for those requests. Allowed commands need no approval
 and can continue in inactive tabs.
 
+## Desktop Notifications
+
+`plugins/dunst-notifications/index.ts` sends desktop alerts through `notify-send`
+from the local OpenCode service. The session name is the title, and the alert
+text says whether a response is ready, a request failed, or input or approval
+is needed. Alerts work independently of terminal focus or tmux. Like the
+built-in notifier, the plugin skips a root session's completion alert while
+a direct subagent is still running; the subagent's result wakes its parent
+for another turn.
+
+The companion TUI plugin records open sessions in its tmux pane. When it can
+match that pane's tmux client to WezTerm and Sway, the notification offers
+**Focus OpenCode** on left click. The helper uses the client's TTY to find
+and activate the WezTerm pane, even in a background terminal tab. It selects
+the named OpenCode tab through the owning TUI's local socket and brings its
+window forward. Fuzzel's notification history can run the same action using
+the archived session ID. Both use
+`~/.local/bin/opencode-notification-focus`. Notification popups show the
+OpenCode icon with a small status badge. Built-in sounds remain enabled for
+all event types.
+
+OpenCode's own Fuzzel menu (`$mod+space`, then `o`) uses those same local
+sockets to list all open tabs grouped by tmux session, with tabs needing a
+response first.
+
 ## Panels
 
 The diff viewer opens full screen. Press `f` to switch the current viewer

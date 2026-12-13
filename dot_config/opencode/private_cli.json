@@ -11,7 +11,7 @@
   },
   "attention": {
     "sound": true,
-    "notifications": true
+    "notifications": false
   },
   "cursor": {
     "style": "line"

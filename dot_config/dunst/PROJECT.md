@@ -13,6 +13,8 @@ Dunst is the notification daemon for the Fedora 45 Sway desktop.
 - **History interface:** Fuzzel
 
 Dunst handles notification presentation, while a separate helper archives notifications for persistent history.
+Dunst's live context menu handles application actions while the popups are
+visible. Fuzzel exposes that menu alongside the archive.
 
 During Sway login, `sway-session.target` starts Fedora's `dunst.service` after
 the session environment is imported. The packaged service stops with
@@ -21,6 +23,10 @@ the session environment is imported. The packaged service stops with
 Normal urgency defaults to five seconds. The power-off helper requests a
 longer countdown and closes it by ID at expiry or cancellation because
 hovering a notification pauses Dunst's timer.
+
+[OpenCode](../opencode/PROJECT.md#desktop-notifications) sends turn and
+attention alerts with its own icon through `notify-send`. Left-clicking a
+popup runs **Focus OpenCode** when the terminal window can be identified.
 
 ## 2. Configuration
 

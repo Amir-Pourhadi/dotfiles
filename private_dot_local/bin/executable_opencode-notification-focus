@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""List OpenCode tabs that need attention or focus a tab and its terminal."""
+
+import argparse
+import json
+import re
+import socket
+import subprocess
+from http.client import HTTPException, HTTPResponse
+
+
+SESSION_ID = re.compile(r"ses_[A-Za-z0-9]+")
+PANE_ID = re.compile(r"%[0-9]+")
+INBOX_PRIORITY = {"approval": 0, "question": 1, "error": 2, "ready": 3, "unread": 4}
+
+
+def run(*args: str) -> str:
+    return subprocess.check_output(args, text=True, timeout=1.5, stderr=subprocess.DEVNULL)
+
+
+def containers(node: dict):
+    yield node
+    for child in node["nodes"] + node["floating_nodes"]:
+        yield from containers(child)
+
+
+def pane_registrations():
+    panes = run(
+        "tmux", "list-panes", "-a", "-F",
+        "#{pane_id}\t#{session_id}\t#{window_id}\t#{pane_current_command}\t#{@opencode-notification-sessions}",
+    )
+    for line in panes.splitlines():
+        pane, owner, window, command, registration = line.split("\t", 4)
+        ids, _, endpoint = registration.partition("\t")
+        if command == "opencode" and ids:
+            yield pane, owner, window, ids.split(), endpoint
+
+
+def wezterm_target(candidates: list[list[str]]) -> tuple[str, str, int, int | None] | None:
+    tree = json.loads(run("swaymsg", "-r", "-t", "get_tree"))
+    windows = [node for node in containers(tree) if node.get("app_id") == "org.wezfurlong.wezterm"]
+
+    def matching_windows(title: str) -> list[dict]:
+        # WezTerm adds zoom and tab-count prefixes to the title it sends to Sway.
+        return [
+            node for node in windows
+            if title and re.sub(r"^(?:\[Z\] )?(?:\[\d+/\d+\] )?", "", node["name"] or "") == title
+        ]
+
+    try:
+        wezterm_panes = json.loads(run("wezterm", "cli", "list", "--format", "json"))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        wezterm_panes = []
+
+    window_ids = {pane["window_id"] for pane in wezterm_panes}
+    for client, owner, tty, _, _ in sorted(candidates, key=lambda row: int(row[4]), reverse=True):
+        panes = [pane for pane in wezterm_panes if pane.get("tty_name") == tty]
+        if len(panes) != 1:
+            continue
+        pane = panes[0]
+        if len(window_ids) == len(windows) == 1:
+            return client, owner, windows[0]["id"], pane["pane_id"]
+        title = pane.get("window_title", "")
+        matching = matching_windows(title)
+        if len(matching) == 1 and not any(
+            peer["window_id"] != pane["window_id"] and peer.get("window_title") == title
+            for peer in wezterm_panes
+        ):
+            return client, owner, matching[0]["id"], pane["pane_id"]
+
+    if len(candidates) == 1:
+        client, owner, tty, title, _ = candidates[0]
+        # Without a TTY mapping, retain the original unique-title fallback.
+        matching = matching_windows(title)
+        if len(matching) == 1 and not any(pane.get("tty_name") == tty for pane in wezterm_panes):
+            return client, owner, matching[0]["id"], None
+    return None
+
+
+def focus_target(session_id: str, preferred_pane: str | None) -> tuple[str, str, int, str, int | None] | None:
+    matches = [
+        (pane, owner, window, endpoint)
+        for pane, owner, window, ids, endpoint in pane_registrations()
+        if session_id in ids and (preferred_pane is None or preferred_pane == pane)
+    ]
+    if len({pane for pane, _, _, _ in matches}) != 1:
+        return None
+
+    clients = run(
+        "tmux", "list-clients", "-F",
+        "#{client_name}\t#{session_id}\t#{client_tty}\t#{session_name} • #{window_name}\t#{client_activity}",
+    )
+    attached = [line.split("\t", 4) for line in clients.splitlines()]
+    owners = {owner for _, owner, _, _ in matches}
+    # A detached tmux session can be reached through the sole attached client.
+    candidates = [client for client in attached if client[1] in owners]
+    target = wezterm_target(candidates or attached) if candidates or len(attached) == 1 else None
+    if target is None:
+        return None
+
+    client, client_session, container, wezterm_pane = target
+    pane, owner, window, endpoint = next((match for match in matches if match[1] == client_session), matches[0])
+    return client, f"{owner}:{window}.{pane}", container, endpoint, wezterm_pane
+
+
+def request_tab_socket(endpoint: str, request: str) -> tuple[int, bytes]:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(1.0)
+        connection.connect(endpoint)
+        connection.sendall(f"{request} HTTP/1.0\r\nContent-Length: 0\r\n\r\n".encode("ascii"))
+        with HTTPResponse(connection) as response:
+            response.begin()
+            return response.status, response.read()
+
+
+def focus_tab(endpoint: str, session_id: str) -> bool:
+    status, _ = request_tab_socket(endpoint, f"POST /{session_id}")
+    return status == 204
+
+
+def inbox() -> list[dict]:
+    # A linked tmux window can report the same socket more than once.
+    registrations = [(pane, owner, ids, endpoint) for pane, owner, _, ids, endpoint in pane_registrations() if endpoint]
+    endpoints = {endpoint: (pane, owner, ids) for pane, owner, ids, endpoint in registrations}
+    try:
+        sessions = [
+            line.split("\t", 1) for line in run("tmux", "list-sessions", "-F", "#{session_id}\t#{session_name}").splitlines()
+        ]
+    except (OSError, subprocess.SubprocessError):
+        sessions = []
+    tmux_sessions = {session_id: (name, order) for order, (session_id, name) in enumerate(sessions)}
+    entries = {}
+    for endpoint, (pane, owner, ids) in endpoints.items():
+        try:
+            status, body = request_tab_socket(endpoint, "GET /inbox")
+            if status != 200:
+                continue
+            for entry in json.loads(body):
+                session_id = entry["id"]
+                entry_status = entry.get("status")
+                if session_id not in ids or (entry_status is not None and entry_status not in INBOX_PRIORITY):
+                    continue
+                name, order = tmux_sessions.get(owner, ("", len(sessions)))
+                enriched = {**entry, "pane": pane, "tmux_session": name, "tmux_order": order}
+                previous = entries.get(session_id)
+                if previous is None or INBOX_PRIORITY.get(entry_status, 99) < INBOX_PRIORITY.get(previous.get("status"), 99):
+                    entries[session_id] = enriched
+        except (OSError, HTTPException, ValueError):
+            continue
+    return sorted(entries.values(), key=lambda entry: (
+        0 if entry.get("status") else 1,
+        entry["tmux_order"],
+        INBOX_PRIORITY.get(entry.get("status"), 99),
+        entry["title"].casefold(),
+    ))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check for a focus target without switching")
+    mode.add_argument("--inbox", action="store_true", help="list open sessions, grouped by tmux session")
+    parser.add_argument("--pane", help="focus this tmux pane when the session is open in multiple clients")
+    parser.add_argument("session_id", nargs="?")
+    args = parser.parse_args()
+
+    try:
+        if args.inbox:
+            print(json.dumps(inbox(), ensure_ascii=False))
+            return 0
+        session_id = args.session_id or ""
+        if not SESSION_ID.fullmatch(session_id) or (args.pane and not PANE_ID.fullmatch(args.pane)):
+            return 1
+        target = focus_target(session_id, args.pane)
+        if target is None:
+            return 1
+        if not args.check:
+            client, pane, container, endpoint, wezterm_pane = target
+            if endpoint and not focus_tab(endpoint, session_id):
+                return 1
+            run("tmux", "switch-client", "-c", client, "-t", pane)
+            if wezterm_pane is not None:
+                run("wezterm", "cli", "activate-pane", "--pane-id", str(wezterm_pane))
+            run("swaymsg", f"[con_id={container}] focus")
+    except (OSError, HTTPException, subprocess.SubprocessError, ValueError):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -3,6 +3,7 @@
 set -u
 
 db="$HOME/.local/bin/notif-db"
+focus_helper="$HOME/.local/bin/opencode-notification-focus"
 prompt="󰂚   "
 
 # ----- Fuzzel Helpers -----
@@ -12,15 +13,48 @@ valid_index() {
 }
 
 get_record() {
-  jq -c --argjson index "$1" '.[$index] // empty' <<< "$records"
+  jq -c --argjson index "$1" --argjson offset "$live_actions" '
+    if $index >= $offset then .[$index - $offset] // empty else empty end
+  ' <<< "$records"
 }
 
-# ----- Generic Application Icon Resolver -----
+# ----- Notification Icons -----
+
+opencode_badge() {
+  local -n badge_result="$1"
+  local app="$2" body="$3" summary="$4"
+  # OpenCode popups carry a status badge on the logo; restore it for entries
+  # archived before badges were stored in the icon path.
+  badge_result=""
+  [[ "$app" == "OpenCode" ]] || return 0
+  case "$body" in
+    "Response ready") badge_result="ready" ;;
+    "The last request failed") badge_result="failed" ;;
+    "Waiting for your answer") badge_result="question" ;;
+    "Waiting for your approval") badge_result="approval" ;;
+    *)
+      case "$summary" in
+        "Turn complete") badge_result="ready" ;;
+        "Turn failed") badge_result="failed" ;;
+        "Input needed") badge_result="question" ;;
+        "Permission requested") badge_result="approval" ;;
+      esac
+      ;;
+  esac
+}
 
 notification_icon() {
-  local icon="$1" desktop="$2"
+  local icon="$1" desktop="$2" badge="$3"
   local desktop_file app_dir file
   local -a app_dirs=()
+
+  if [[ -n "$badge" ]]; then
+    local composite="${XDG_CONFIG_HOME:-$HOME/.config}/icons/opencode-notif-$badge.svg"
+    if [[ -f "$composite" ]]; then
+      printf '%s\n' "$composite"
+      return
+    fi
+  fi
 
   # Prefer the icon supplied directly by Dunst.
   if [[ -n "$icon" ]]; then
@@ -353,17 +387,30 @@ open_notification() {
 # ----- Notification List -----
 
 show_notification_list() {
-  local label icon icon_path desktop cache_key
+  {
+    if (( live_actions )); then
+      printf 'Live notification actions\0icon\x1fdialog-information\n'
+    fi
+    show_archived_rows
+  } |
+    fuzzel --dmenu --index --width 90 \
+      --prompt "$prompt" \
+      --mesg "Enter select  ·  Ctrl+C copy  ·  Ctrl+Enter delete  ·  Alt+Enter clear"
+}
+
+show_archived_rows() {
+  local label icon icon_path desktop app_name body summary badge cache_key
   local -A icon_cache=()
 
   while IFS= read -r -d '' label && IFS= read -r -d '' icon_path &&
-    IFS= read -r -d '' desktop; do
-    # An application can supply different icons for individual notifications.
-    cache_key="${#icon_path}:$icon_path$desktop"
+    IFS= read -r -d '' desktop && IFS= read -r -d '' app_name &&
+    IFS= read -r -d '' body && IFS= read -r -d '' summary; do
+    opencode_badge badge "$app_name" "$body" "$summary"
+    cache_key="$badge:${#icon_path}:$icon_path$desktop"
     if [[ -n "${icon_cache[$cache_key]+present}" ]]; then
       icon="${icon_cache[$cache_key]}"
     else
-      icon=$(notification_icon "$icon_path" "$desktop")
+      icon=$(notification_icon "$icon_path" "$desktop" "$badge")
       icon_cache["$cache_key"]="$icon"
     fi
 
@@ -380,12 +427,12 @@ show_notification_list() {
        ((.summary // "") | plain_text) + " — " +
        ((.body // "") | plain_text | one_line | .[0:120])),
       (.icon_path // ""),
-      (.desktop_entry // "")
+      (.desktop_entry // ""),
+      (.app_name // ""),
+      (.body // ""),
+      (.summary // "")
     ][] | one_line, "\u0000"
-  ' <<< "$records") |
-    fuzzel --dmenu --index --width 90 \
-      --prompt "$prompt" \
-      --mesg "Enter details  ·  Ctrl+C copy  ·  Ctrl+Enter delete  ·  Alt+Enter clear"
+  ' <<< "$records")
 }
 
 # ----- Main Notification History -----
@@ -395,8 +442,14 @@ while true; do
     exit 1
   fi
 
-  # Exit quietly when the archive is empty.
-  if ! jq -e 'length > 0' <<< "$records" >/dev/null; then
+  live_actions=0
+  displayed=$(dunstctl count displayed 2>/dev/null) || displayed=0
+  if [[ "$displayed" =~ ^[1-9][0-9]*$ ]]; then
+    live_actions=1
+  fi
+
+  # Exit quietly when there is nothing live and the archive is empty.
+  if (( ! live_actions )) && ! jq -e 'length > 0' <<< "$records" >/dev/null; then
     exit 0
   fi
 
@@ -437,6 +490,10 @@ while true; do
 
     0)
       valid_index "$idx" || exit 0
+      if (( live_actions )) && [[ "$idx" == 0 ]]; then
+        dunstctl context
+        exit $?
+      fi
       record=$(get_record "$idx")
       [[ -n "$record" ]] || continue
       ;;
@@ -448,14 +505,27 @@ while true; do
 
   # ----- Notification Details -----
 
+  focus_session=$(jq -r '
+    select(.app_name == "OpenCode") | .category // "" |
+    capture("^opencode\\.focus\\.(?<session>ses_[A-Za-z0-9]+)$").session
+  ' <<< "$record")
+  detail_action="Open / focus"
+  if [[ -n "$focus_session" ]]; then
+    detail_action="Focus OpenCode"
+  fi
+  detail_error=""
+  mapfile -d '' -t icon_fields < <(
+    jq -j '[.icon_path, .desktop_entry, .app_name, .body, .summary][] | (. // "" | gsub("\u0000"; " ")), "\u0000"' <<< "$record"
+  )
+  opencode_badge badge "${icon_fields[2]}" "${icon_fields[3]}" "${icon_fields[4]}"
+  icon=$(notification_icon "${icon_fields[0]}" "${icon_fields[1]}" "$badge")
+
   while true; do
     details=$(notification_details "$record")
-    mapfile -d '' -t icon_fields < <(
-      jq -j '(.icon_path // ""), "\u0000", (.desktop_entry // ""), "\u0000"' <<< "$record"
-    )
-    icon=$(notification_icon "${icon_fields[0]:-}" "${icon_fields[1]:-}")
-
-    printf 'Open / focus\0icon\x1f%s\n' "$icon" |
+    if [[ -n "$detail_error" ]]; then
+      details+=$'\n\n'"$detail_error"
+    fi
+    printf '%s\0icon\x1f%s\n' "$detail_action" "$icon" |
       fuzzel --dmenu --index --lines 1 --width 90 \
         --prompt "$prompt" \
         --mesg "$details" >/dev/null
@@ -481,7 +551,12 @@ while true; do
         ;;
 
       0)
-        if open_notification "$record"; then
+        if [[ -n "$focus_session" ]]; then
+          if "$focus_helper" "$focus_session"; then
+            exit 0
+          fi
+          detail_error="This OpenCode session has no reachable terminal."
+        elif open_notification "$record"; then
           exit 0
         fi
 
