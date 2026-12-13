@@ -1,4 +1,11 @@
-import { BoxRenderable, ScrollBoxRenderable, type Renderable, type RGBA } from "@opentui/core"
+import {
+  BoxRenderable,
+  ScrollBoxRenderable,
+  TextAttributes,
+  TextNodeRenderable,
+  TextRenderable,
+  type Renderable,
+} from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 
 export default Plugin.define({
@@ -7,14 +14,7 @@ export default Plugin.define({
     // The host transcript is not a public plugin slot. Recheck the layout on upgrade.
     if (context.app.version !== "2.5.1") return
 
-    const changed = new Map<BoxRenderable, { original: RGBA; applied: RGBA }>()
-
-    function restore(node: BoxRenderable, { original, applied }: { original: RGBA; applied: RGBA }) {
-      if (!node.isDestroyed && sameColor(node.borderColor, applied)) {
-        node.borderColor = original
-      }
-      changed.delete(node)
-    }
+    const changed = new Map<BoxRenderable | TextNodeRenderable, () => void>()
 
     function findTranscript(sessionID: string) {
       for (const node of descendants(context.renderer.root)) {
@@ -29,10 +29,10 @@ export default Plugin.define({
       }
     }
 
-    const updateRails = async () => {
+    const updateTranscript = async () => {
       const route = context.ui.router.current()
       const theme = context.theme
-      const visible = new Set<BoxRenderable>()
+      const visible = new Set<BoxRenderable | TextNodeRenderable>()
 
       if (
         route.type === "session" &&
@@ -42,30 +42,62 @@ export default Plugin.define({
       ) {
         const transcript = findTranscript(route.sessionID)
         if (transcript) {
+          const badgeBackground = theme.hue.accent[context.themeMode === "light" ? 300 : 200]
+          const badgeForeground = theme.hue.neutral[900]
           for (const node of descendants(transcript)) {
+            if (node instanceof TextRenderable) {
+              const [badge, name, extra] = node.getTextChildren()
+              // Attachment labels are bold accent spans followed by a muted name.
+              if (
+                extra ||
+                !(badge instanceof TextNodeRenderable) ||
+                !(name instanceof TextNodeRenderable) ||
+                !(badge.attributes & TextAttributes.BOLD) ||
+                !badge.bg?.equals(badgeBackground) ||
+                !name.fg?.equals(theme.text.muted)
+              ) {
+                continue
+              }
+
+              const original = badge.fg
+              if (original?.a === 0) {
+                badge.fg = badgeForeground
+                changed.set(badge, () => {
+                  if (!badge.isDestroyed && badge.fg?.equals(badgeForeground)) badge.fg = original
+                })
+              }
+              if (changed.has(badge)) visible.add(badge)
+              continue
+            }
+
             if (!(node instanceof BoxRenderable)) continue
             const border = node.border
             if (!Array.isArray(border) || !border.includes("left")) continue
             const color = node.borderColor
             if (color.a === 0) {
               const applied = theme.border.base
-              changed.set(node, { original: color, applied })
               node.borderColor = applied
+              changed.set(node, () => {
+                if (!node.isDestroyed && node.borderColor.equals(applied)) node.borderColor = color
+              })
             }
             if (changed.has(node)) visible.add(node)
           }
         }
       }
 
-      for (const [node, colors] of changed) {
-        if (!visible.has(node)) restore(node, colors)
+      for (const [node, restore] of changed) {
+        if (visible.has(node)) continue
+        restore()
+        changed.delete(node)
       }
     }
 
-    context.renderer.setFrameCallback(updateRails)
+    context.renderer.setFrameCallback(updateTranscript)
     return () => {
-      context.renderer.removeFrameCallback(updateRails)
-      for (const [node, colors] of changed) restore(node, colors)
+      context.renderer.removeFrameCallback(updateTranscript)
+      for (const restore of changed.values()) restore()
+      changed.clear()
     }
   },
 })
@@ -75,8 +107,4 @@ function* descendants(root: Renderable): Generator<Renderable> {
     yield child
     yield* descendants(child)
   }
-}
-
-function sameColor(a: RGBA, b: RGBA) {
-  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a
 }

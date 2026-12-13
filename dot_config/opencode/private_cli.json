@@ -24,14 +24,15 @@
   },
   "session": {
     "sidebar": "hide",
-    "scrollbar": true,
+    "scrollbar": false,
     "thinking": "show",
     "markdown": "rendered",
     "grouping": "auto",
-    "verbosity": "medium",
+    "verbosity": "high",
     "new_location": "launch",
     "permissions": "autoaccept",
-    "submit_scroll": "bottom"
+    "submit_scroll": "bottom",
+    "tps": true
   },
   "diffs": {
     "view": "auto",
@@ -44,7 +45,12 @@
     "acceleration": true
   },
   "prompt": {
-    "image_preview": false
+    "image_preview": false,
+    "hints": false
+  },
+  "keybinds": {
+    "diff.open": "<leader>d",
+    "session.aside": "<leader>?"
   },
   "leader": {
     "timeout": 2000
@@ -56,6 +62,7 @@
   },
   "experimental": {
     "client-mcp": true,
-    "new-designs": true
+    "new-designs": true,
+    "session-find": true
   }
 }

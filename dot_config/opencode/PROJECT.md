@@ -15,22 +15,47 @@ Existing rails and dividers use muted gray; focus, selection, and search use
 translucent highlights. Destructive controls use a coral tint that is stronger
 when a delete confirmation is selected.
 
-## Dialogs
+## Keybindings
 
-Dialogs use a black fill to keep the underlying transcript from showing
-through menu rows. OpenCode 2.5.1's backdrop paints the transparent canvas
-black when a dialog opens. The local TUI plugin
-`plugins/mocha-dialog-dimming/tui.ts` dims the content behind the dialog
-instead, leaving the terminal background visible around it. The plugin
-depends on the internal dialog layout and is version-gated. To disable it,
-add `"-mocha.dialog-dimming"` to the `plugins` list in `cli.json`.
+The OpenCode leader is `Ctrl+X`, sent by the keyd `K+D` chord. Use
+`leader d` for `/diff`, `leader ?` for `/btw`, and `leader f` or `/find`
+to search the current session transcript. Session search requires the
+`experimental.session-find` CLI setting.
 
-## Chat Dividers
+## Panels
+
+The diff viewer opens full screen. Press `f` to switch the current viewer
+between full screen and a side pane when the terminal is wide enough.
+`plugins/mocha-panels/tui.ts` keeps that switch local to the current review
+and draws muted vertical dividers beside chat, vertical tabs, and the diff
+file tree on transparent themes. Chat shares the same divider with the
+docked diff viewer, terminal, and sidebar.
+
+The plugin depends on the OpenCode 2.5.1 pane layout. To disable it,
+add `"-mocha.panels"` to the `plugins` list in `cli.json`.
+
+## Dialogs and Autocomplete
+
+On transparent themes, `plugins/mocha-dialog-dimming/tui.ts` dims the content
+around a dialog, clears the text under the panel to the terminal's default
+background, and outlines the panel with a muted border. This keeps the
+wallpaper visible through the dialog and its labels readable.
+
+The prompt's autocomplete list uses the same clearing for its own area,
+so slash commands and their descriptions don't overlap the transcript.
+The plugin depends on the OpenCode 2.5.1 dialog and autocomplete layouts.
+To disable it, add `"-mocha.dialog-dimming"` to the `plugins` list in
+`cli.json`.
+
+## Chat Dividers and Attachment Badges
 
 OpenCode 2.5.1 uses background colors for the left rails on thinking and tool
 blocks, making those rails disappear with a transparent theme. The local TUI
 plugin `plugins/mocha-chat-rails/tui.ts` gives those existing rails the theme's
 border color. User-message accents and section backgrounds stay as they are.
+
+The same plugin gives skill, file, and directory badges a readable foreground.
+OpenCode uses the transparent message background for the badge text by default.
 
 The plugin is limited to 2.5.1 because the transcript layout is internal to
 OpenCode. After upgrading, verify the transcript and its compact and expanded
