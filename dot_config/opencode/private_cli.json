@@ -30,7 +30,7 @@
     "grouping": "auto",
     "verbosity": "high",
     "new_location": "launch",
-    "permissions": "autoaccept",
+    "permissions": "prompt",
     "submit_scroll": "bottom",
     "tps": true
   },

@@ -22,6 +22,13 @@ The OpenCode leader is `Ctrl+X`, sent by the keyd `K+D` chord. Use
 to search the current session transcript. Session search requires the
 `experimental.session-find` CLI setting.
 
+## Permissions
+
+Chezmoi manages the global `opencode.json` alongside `cli.json`.
+The server allows routine shell commands and asks for `rm` and `sudo`.
+The TUI prompts for those requests. Allowed commands need no approval
+and can continue in inactive tabs.
+
 ## Panels
 
 The diff viewer opens full screen. Press `f` to switch the current viewer
