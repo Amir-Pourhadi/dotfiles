@@ -1,6 +1,7 @@
 # ----- Zsh Configuration -----
 
 export ZSH_CONFIG="$HOME/.config/zsh"
+export FORCE_HYPERLINK=1
 
 # Load configuration modules in filename order.
 for file in "$ZSH_CONFIG"/*.zsh(N); do
