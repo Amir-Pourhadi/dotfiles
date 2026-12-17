@@ -49,12 +49,10 @@
     "hints": false
   },
   "keybinds": {
-    "diff.open": "<leader>d",
-    "session.aside": "<leader>?",
+    "leader": "none",
     "opencode.status": "none",
-    "prompt.stash": "<leader>s",
-    "prompt.stash.pop": "<leader>p",
-    "prompt.stash.list": "<leader>h",
+    "prompt.queue": "alt+q,alt+return",
+    "pane.focus.left": "alt+left",
     "session.line.up": "ctrl+alt+y,alt+k",
     "session.line.down": "ctrl+alt+e,alt+j",
     "session.message.next": "alt+n",
@@ -71,9 +69,6 @@
     "which-key.group.previous": "ctrl+alt+left,ctrl+alt+[,h",
     "which-key.home": "ctrl+alt+home,gg",
     "which-key.end": "ctrl+alt+end,shift+g"
-  },
-  "leader": {
-    "timeout": 2000
   },
   "debug": {
     "devtools": false,

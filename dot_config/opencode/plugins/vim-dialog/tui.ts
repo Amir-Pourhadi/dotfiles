@@ -51,6 +51,10 @@ export default Plugin.define({
     context.renderer.setFrameCallback(scan)
 
     const move = (id: string) => () => context.keymap.dispatch(id)
+    // The host page step is 10 items; half a page is 5.
+    const step = (id: string, times: number) => () => {
+      for (let index = 0; index < times; index++) context.keymap.dispatch(id)
+    }
     const active = () => input !== undefined && !input.isDestroyed && backdrop !== undefined && !backdrop.isDestroyed
     const inNormal = () => normal && active()
     const inInsert = () => !normal && active()
@@ -67,6 +71,8 @@ export default Plugin.define({
         { id: "vim-dialog.prev", title: "Dialog: previous (vim)", bind: "k", enabled: inNormal, run: move("dialog.select.prev") },
         { id: "vim-dialog.page-down", title: "Dialog: page down (vim)", bind: "l", enabled: inNormal, run: move("dialog.select.page_down") },
         { id: "vim-dialog.page-up", title: "Dialog: page up (vim)", bind: "h", enabled: inNormal, run: move("dialog.select.page_up") },
+        { id: "vim-dialog.half-down", title: "Dialog: half page down (vim)", bind: "ctrl+d", enabled: inNormal, run: step("dialog.select.next", 5) },
+        { id: "vim-dialog.half-up", title: "Dialog: half page up (vim)", bind: "ctrl+u", enabled: inNormal, run: step("dialog.select.prev", 5) },
         { id: "vim-dialog.home", title: "Dialog: first (vim)", bind: "gg", enabled: inNormal, run: move("dialog.select.home") },
         { id: "vim-dialog.end", title: "Dialog: last (vim)", bind: "shift+g", enabled: inNormal, run: move("dialog.select.end") },
         {
@@ -106,6 +112,8 @@ export default Plugin.define({
         "vim-dialog.prev",
         "vim-dialog.page-down",
         "vim-dialog.page-up",
+        "vim-dialog.half-down",
+        "vim-dialog.half-up",
         "vim-dialog.home",
         "vim-dialog.end",
         "vim-dialog.search",
