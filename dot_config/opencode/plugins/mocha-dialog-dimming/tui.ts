@@ -2,6 +2,7 @@ import { BoxRenderable, RGBA, ScrollBoxRenderable, type Renderable } from "@open
 import { Plugin } from "@opencode/plugin/tui"
 
 const DIALOG_LAYER = 3000
+const TOAST_LAYER = 2600
 const AUTOCOMPLETE_LAYER = 100
 const DEFAULT_BACKDROP = RGBA.fromInts(0, 0, 0, 150)
 const TERMINAL_BACKGROUND = RGBA.defaultBackground()
@@ -10,7 +11,7 @@ const UNDERLAY_OPACITY = 0.6
 export default Plugin.define({
   id: "mocha.dialog-dimming",
   setup(context) {
-    // The host dialog and autocomplete layouts are internal to OpenCode.
+    // The host overlay layouts are internal to OpenCode.
     if (context.app.version !== "2.5.1") return
 
     let backdrop: BoxRenderable | undefined
@@ -18,6 +19,8 @@ export default Plugin.define({
     let restorePanel: (() => void) | undefined
     let autocomplete: BoxRenderable | undefined
     let restoreAutocomplete: (() => void) | undefined
+    let toast: BoxRenderable | undefined
+    let restoreToast: (() => void) | undefined
     const dimmed = new Map<Renderable, { original: number; applied: number }>()
 
     function restoreOpacity(node: Renderable, original: number, applied: number) {
@@ -39,12 +42,25 @@ export default Plugin.define({
     const updateOverlays = async () => {
       const canvas = context.theme.background.base
       const root = context.renderer.root
-      const nextAutocomplete =
-        canvas.a === 0 && context.theme.background.raised.high.a < 1 ? findAutocomplete(root) : undefined
+      const transparent = canvas.a === 0 && context.theme.background.raised.high.a < 1
+      const cachedAutocomplete =
+        autocomplete && !autocomplete.isDestroyed && autocomplete.visible && autocomplete.zIndex === AUTOCOMPLETE_LAYER
+          ? autocomplete
+          : undefined
+      const nextAutocomplete = transparent ? (cachedAutocomplete ?? findAutocomplete(root)) : undefined
       if (nextAutocomplete !== autocomplete) {
         restoreAutocomplete?.()
         restoreAutocomplete = nextAutocomplete && clearUnderlay(nextAutocomplete)
         autocomplete = nextAutocomplete
+      }
+
+      const cachedToast =
+        toast && !toast.isDestroyed && toast.visible && toast.zIndex === TOAST_LAYER ? toast : undefined
+      const nextToast = transparent ? (cachedToast ?? findToast(root)) : undefined
+      if (nextToast !== toast) {
+        restoreToast?.()
+        restoreToast = nextToast && clearUnderlay(nextToast)
+        toast = nextToast
       }
 
       if (canvas.a !== 0) {
@@ -112,10 +128,23 @@ export default Plugin.define({
     return () => {
       context.renderer.removeFrameCallback(updateOverlays)
       restoreAutocomplete?.()
+      restoreToast?.()
       restore()
     }
   },
 })
+
+function findToast(parent: Renderable): BoxRenderable | undefined {
+  // Toasts are app-level overlays. Search breadth-first over the top few
+  // levels only, and never descend into scrollable content (the transcript).
+  const queue: Array<readonly [Renderable, number]> = [[parent, 0]]
+  for (let index = 0; index < queue.length; index++) {
+    const [node, depth] = queue[index]
+    if (node instanceof BoxRenderable && node.visible && node.zIndex === TOAST_LAYER) return node
+    if (depth >= 4 || node instanceof ScrollBoxRenderable) continue
+    for (const child of node.getChildren()) queue.push([child, depth + 1])
+  }
+}
 
 function findAutocomplete(parent: Renderable): BoxRenderable | undefined {
   for (const child of parent.getChildren()) {
