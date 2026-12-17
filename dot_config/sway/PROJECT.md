@@ -68,7 +68,7 @@ Application assignments are maintained in `50-rules.conf`. The TeamSpeak 3
 main window opens on Chat with a tiled width of 604 px.
 Thunar always opens on Files. On the 1920-pixel internal display, the tiled
 Steam Friends List and KeePassXC are restored to their previous widths
-of 732 px and 753 px, respectively.
+of 732 px and 587 px, respectively.
 
 Sway starts on `2: Terminal` using the output assignment in `40-workspaces.conf`.
 See [Waybar's workspace settings](../waybar/PROJECT.md#workspaces) for which
