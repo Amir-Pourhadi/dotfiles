@@ -32,13 +32,14 @@
     "new_location": "launch",
     "permissions": "prompt",
     "submit_scroll": "bottom",
-    "tps": true
+    "tps": false
   },
   "diffs": {
-    "view": "auto",
+    "view": "unified",
     "wrap": "word",
     "tree": true,
-    "fullscreen": true
+    "fullscreen": true,
+    "single": true
   },
   "scroll": {
     "speed": 3,
