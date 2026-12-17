@@ -17,7 +17,6 @@ The configuration uses `[ids] *` to apply mappings to recognized keyboards, incl
 |---|---|
 | Caps Lock | Tap: Escape; hold: Control |
 | F + J | Alt + Space |
-| D + K | Ctrl + X |
 
 The Caps Lock mapping uses `overloadt(control, esc, 175)`.
 The global `overload_tap_timeout` is 250 ms.
