@@ -313,7 +313,88 @@ def check_opencode():
 
     check_notification_badges((plugins / "dunst-notifications/index.ts").read_text(), icons)
     # cli.json is plain JSON in the source repo (no chezmoi templating).
-    json.loads((CONFIG / "opencode/private_cli.json").read_text())
+    cli = json.loads((CONFIG / "opencode/private_cli.json").read_text())
+    keybinds = cli["keybinds"]
+    assert keybinds["leader"] == "none", "OpenCode leader must stay disabled; Normal mode replaces it."
+    assert keybinds["prompt.queue"] == "alt+q,alt+return"
+    assert cli["session"]["tps"] is False
+    assert cli["diffs"]["view"] == "unified" and cli["diffs"]["single"] is True
+
+    # Behavior tests for the pure vim-prompt helpers (shortcuts, search,
+    # editor parsing, tab history, admission tracking). The tmux TUI smoke
+    # scenarios live in tools/opencode_tui_smoke.py and are not run here.
+    vim_prompt_tests = r"""
+      const { shortcuts, searchShortcuts, formatKey, unavailableShortcut } =
+        await import("./dot_config/opencode/plugins/vim-prompt/shortcuts.ts");
+      const { parseEditorCommand } = await import("./dot_config/opencode/plugins/vim-prompt/editor.ts");
+      const { AdmissionTracker } = await import("./dot_config/opencode/plugins/vim-prompt/admissions.ts");
+      const { snapshotDraft, restoreDraft } = await import("./dot_config/opencode/plugins/vim-prompt/draft.ts");
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const binds = shortcuts.flatMap((shortcut) => shortcut.bind.split(","));
+      const commands = shortcuts.map((shortcut) => shortcut.command);
+      assert(new Set(binds).size === binds.length, "duplicate shortcut binds");
+      assert(new Set(commands).size === commands.length, "duplicate shortcut commands");
+      for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+        // First message uses the two-key sequence gg by design.
+        assert(letter === "g" ? binds.includes("gg") : binds.includes(letter), `missing Normal bind ${letter}`);
+        assert(binds.includes(`shift+${letter}`), `missing Normal bind Shift+${letter}`);
+      }
+      assert(shortcuts.find((s) => s.command === "session.first")?.bind === "gg", "first message must be gg");
+      assert(searchShortcuts("t", shortcuts)[0]?.command === "session.timeline", "exact t search");
+      assert(searchShortcuts("T", shortcuts)[0]?.command === "terminal-focus", "exact T search");
+      assert(searchShortcuts("ctrl+j", shortcuts)[0]?.command === "session.line.down", "chord search");
+      assert(searchShortcuts("open timeline", shortcuts)[0]?.command === "session.timeline", "word search");
+      assert(formatKey("shift+t") === "T" && formatKey("ctrl+j") === "Ctrl+J", "formatKey");
+      assert(unavailableShortcut("session.queued_prompts").includes("No queued"), "queue message");
+      assert(unavailableShortcut("terminal-focus").includes("No terminal"), "terminal message");
+      assert(JSON.stringify(parseEditorCommand("nvim -u NONE")) === JSON.stringify(["nvim", "-u", "NONE"]), "parse simple");
+      assert(JSON.stringify(parseEditorCommand("code --wait")) === JSON.stringify(["code", "--wait"]), "parse code");
+      assert(JSON.stringify(parseEditorCommand('"my editor" --flag="a b"')) === JSON.stringify(["my editor", "--flag=a b"]), "parse quotes");
+      assert(JSON.stringify(parseEditorCommand("a\\ b c")) === JSON.stringify(["a b", "c"]), "parse escape");
+      let threw = false;
+      try { parseEditorCommand('"unterminated'); } catch { threw = true; }
+      assert(threw, "unclosed quote must throw");
+      assert(searchShortcuts("H", shortcuts)[0]?.command === "first-tab", "exact H search");
+      assert(searchShortcuts("L", shortcuts)[0]?.command === "last-tab", "exact L search");
+      const tracker = new AdmissionTracker();
+      tracker.observe("s", [], false, {});
+      tracker.observe("s", [{ id: "1", type: "user" }], true, {});
+      await Promise.resolve();
+      assert(tracker.take("s", "1")?.ready === true, "local admission ready after microtask");
+      const remote = new AdmissionTracker();
+      remote.observe("s", [{ id: "9", type: "user" }], false, {});
+      assert(remote.take("s", "9") === undefined, "remote admission ignored");
+      const created = [];
+      const mockInput = {
+        plainText: "hi @file.txt [Pasted]",
+        editBuffer: { stringIndexToCellOffset: (index) => index },
+        getTextRange: (start, end) => mockInput.plainText.slice(start, end),
+        extmarks: {
+          getTypeId: () => 7,
+          getAllForTypeId: () => [
+            { id: 1, start: 3, end: 12, data: { file: { uri: "file:///file.txt" } }, styleId: 42 },
+            { id: 2, start: 13, end: 21, data: { pasted: "payload text", label: "[Pasted]" }, styleId: 43 },
+          ],
+          create: (options) => { created.push(options); return created.length; },
+        },
+        replaceText(text) { mockInput.plainText = text; },
+        gotoBufferEnd() {},
+        insertText() { mockInput.synced = true; },
+        deleteCharBackward() {},
+      };
+      const snapshot = snapshotDraft(mockInput);
+      assert(snapshot.expanded === "hi @file.txt payload text", `expanded draft: ${snapshot.expanded}`);
+      assert(snapshot.mentions.length === 1 && snapshot.mentions[0].label === "@file.txt", "mention snapshot");
+      restoreDraft(mockInput, "hi @file.txt changed", snapshot.mentions);
+      assert(mockInput.plainText === "hi @file.txt changed", "restore replaces text");
+      assert(created.length === 1 && created[0].start === 3 && created[0].end === 12, "mention recreated");
+      assert(created[0].data.file.uri === "file:///file.txt", "mention data preserved");
+      assert(mockInput.synced === true, "restore forces host sync");
+      console.log("vim-prompt helpers passed");
+    """
+    result = subprocess.run(["bun", "-e", vim_prompt_tests], cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit(f"vim-prompt helper tests failed: {result.stderr.rstrip()}")
 
 
 def main():

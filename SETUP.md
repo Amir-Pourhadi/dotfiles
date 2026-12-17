@@ -198,6 +198,11 @@ passed to Fuzzel without changing the live configuration.
 Test login, controller input, and clipboard behavior separately after approved
 deployment.
 
+After upgrading OpenCode, run the TUI smoke scenarios before daily use:
+`python3 tools/opencode_tui_smoke.py` (plus `guide`, `safety`, and `split`
+arguments). They drive an isolated 2.5.1 TUI fixture and report which
+internal layouts the local plugins depend on changed.
+
 ## After Setup
 
 This first-deployment procedure is not the routine maintenance workflow. For later changes:
