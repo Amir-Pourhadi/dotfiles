@@ -17,14 +17,12 @@ when a delete confirmation is selected.
 
 ## Keybindings
 
-The OpenCode leader is `Ctrl+X`, sent by the keyd `K+D` chord. Use
-`leader d` for `/diff`, `leader ?` for `/btw`, and `leader f` or `/find`
-to search the current session transcript. Session search requires the
-`experimental.session-find` CLI setting. Use `leader s` to stash a draft,
-`leader p` to restore the latest stash, and `leader h` to list stashes.
-OpenCode status has no keybinding; use `/status`.
+OpenCode has no leader key. Press `Esc` to return to Normal mode for direct
+shortcuts, `Space` to see the available shortcuts, or `Ctrl+p` to search all
+commands. OpenCode status has no keybinding; use `/status`. The tmux prefix
+is separate.
 
-Vim-style navigation complements the leader bindings without consuming
+The alternate navigation bindings work without consuming
 typed letters in the prompt: the transcript scrolls with `Alt+j/k` (line,
 in addition to the default `Ctrl+Alt+e/y`) and `Alt+n/p` (next/previous
 message), tabs switch with `Alt+l/h`, the diff viewer navigates files
@@ -35,9 +33,63 @@ the keyboard layout on that chord. In the `/` and `@` autocomplete popup,
 `Ctrl+n`/`Ctrl+p` and the arrows move through suggestions; bare `hjkl`
 stays text there so file names remain filterable.
 
+### Prompt Modes
+
+The home and session prompts start in Normal mode. With an empty draft the
+composer and footer are hidden, leaving more room for the transcript; with a
+draft they stay visible with a red rail and a `Cmd` label in place of the
+agent name. Press `i` to show the composer and edit the draft, or `/` or `@`
+to start command or reference completion. Insert mode uses the native Build
+and Plan colors. `Alt+q` queues a draft in Insert mode; `Alt+Enter` also
+works when the terminal reports it as a distinct chord.
+`Esc` dismisses autocomplete first, then returns to Normal without clearing
+the draft. An accepted message returns the prompt to Normal; a rejected send
+keeps the draft in Insert. `Enter` only submits in Insert mode. Switching
+tabs always returns to Normal mode.
+
+| Normal Keys | Action |
+|---|---|
+| `j` / `k` or `Ctrl+j` / `Ctrl+k` | Scroll down / up one line |
+| `↑` / `↓` | Recall the previous / next prompt into the composer |
+| `[` / `]` | Jump to the previous / next message |
+| `Ctrl+u` / `Ctrl+d` | Scroll up / down half a page |
+| `gg` / `G` | Jump to the first / last message |
+| `h` / `l`, `H` / `L`, `1`–`9` / `0` | Previous / next tab, first / last tab, numbered tabs |
+| `d` / `f` / `?` | Open diff / find in the transcript / open `/btw` |
+| `s` / `p` / `S` | Stash the draft / restore the latest stash / list stashes |
+| `e` | Open the draft in the editor |
+| `t` / `T` / backtick | Open the timeline / focus the terminal / toggle the terminal |
+| `Tab` / `Shift+Tab`, `Alt+Left` / `Alt+Right` | Switch between the session and a docked pane |
+| `Space`, `c` / `:` / `Ctrl+p` | Show grouped shortcuts / search commands |
+
+The full key map is in `plugins/vim-prompt/shortcuts.ts`. A focused terminal
+keeps bare `Tab` for shell completion; use `Shift+Tab` or `Alt+Left` to return.
+Search Shortcuts by action or key; exact key matches come first. `Space` closes
+the guide while browsing and inserts a space while its search field is focused.
+Pressing `p` asks before replacing an existing draft. Unavailable shortcuts
+show a short message, such as “No queued messages.”
+
+Inside tmux, `/editor` and `e` in Normal mode open the draft in
+the bottom third of the window, with the live OpenCode conversation above.
+OpenCode returns to Normal mode and hides its composer while the split is
+open. When the editor closes, the original prompt returns to Insert mode so
+you can review and send the draft. If the original draft changed or its tab
+closed, the edited copy is saved separately. Tracked drafts are preserved as
+far as the host allows: pasted text is expanded into the temp file (its
+attachment marker is consumed, as in the built-in editor), while file, agent,
+and skill mention labels are realigned onto the edited text. Sessions outside
+tmux use OpenCode's built-in editor.
+
+`plugins/vim-prompt/tui.ts` is limited to 2.5.1 because it depends on the
+host prompt layout. Diff, search, questions, and permission prompts keep
+their own bindings. To disable prompt modes, add `"-vim.prompt"` to the
+`plugins` list in `cli.json`.
+
+### Searchable Dialogs
+
 Select-style dialogs (models, sessions, command palette) open in a vim
 normal mode provided by `plugins/vim-dialog/tui.ts`: `j`/`k` move,
-`h`/`l` page, `gg`/`G` jump to the first/last item,
+`h`/`l` page, `Ctrl+d`/`Ctrl+u` half-page, `gg`/`G` jump to the first/last item,
 `q` closes, and Enter submits. Press `/` or `i` to focus the search input and
 type, and `Esc` to return to normal mode. The plugin only activates for
 dialogs with a search input and a scrollable list, and depends on the
@@ -50,6 +102,11 @@ Chezmoi manages the global `opencode.json` alongside `cli.json`.
 The server allows routine shell commands and asks for `rm` and `sudo`.
 The TUI prompts for those requests. Allowed commands need no approval
 and can continue in inactive tabs.
+
+## Context7
+
+Context7 uses OAuth. Run `/mcps`, select `context7`, and sign in through
+your browser. Choose the Context7 teamspace whose quota you want to use.
 
 ## Desktop Notifications
 
@@ -95,9 +152,9 @@ around a dialog, clears the text under the panel to the terminal's default
 background, and outlines the panel with a muted border. This keeps the
 wallpaper visible through the dialog and its labels readable.
 
-The prompt's autocomplete list uses the same clearing for its own area,
-so slash commands and their descriptions don't overlap the transcript.
-The plugin depends on the OpenCode 2.5.1 dialog and autocomplete layouts.
+The prompt's autocomplete list and in-app notification toasts use the same
+clearing for their own areas, so their text doesn't overlap the transcript.
+The plugin depends on the OpenCode 2.5.1 overlay layouts.
 To disable it, add `"-mocha.dialog-dimming"` to the `plugins` list in
 `cli.json`.
 
