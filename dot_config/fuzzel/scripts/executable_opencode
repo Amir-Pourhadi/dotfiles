@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# Interactive fuzzel flow: exit statuses are checked by hand, so no set -e.
 set -u
 
 focus_helper="$HOME/.local/bin/opencode-notification-focus"

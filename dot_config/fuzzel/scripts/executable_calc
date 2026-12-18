@@ -10,6 +10,6 @@ while true; do
     printf '%s' "${out##* = }" | wl-copy
     exit 0
   fi
-  res=$(qalc -t "$out" 2>&1 | head -n1)
+  res=$(qalc -t "$out" 2>&1 | head -n1) || res="(calculation failed)"
   history=("$out = $res" "${history[@]}")
 done

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+
+set -euo pipefail
+
 mapfile -t rows < <(swaymsg -t get_tree | jq -r '
   .nodes[] | select(.type=="output") | .nodes[]
   | select(.type=="workspace") as $ws

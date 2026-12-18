@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# Interactive fuzzel flow: exit statuses are checked by hand, so no set -e.
 set -u
 
 db="$HOME/.local/bin/notif-db"
@@ -21,23 +22,21 @@ get_record() {
 # ----- Notification Icons -----
 
 opencode_badge() {
-  local -n badge_result="$1"
-  local app="$2" body="$3" summary="$4"
+  local app="$1" body="$2" summary="$3"
   # OpenCode popups carry a status badge on the logo; restore it for entries
   # archived before badges were stored in the icon path.
-  badge_result=""
   [[ "$app" == "OpenCode" ]] || return 0
   case "$body" in
-    "Response ready") badge_result="ready" ;;
-    "The last request failed") badge_result="failed" ;;
-    "Waiting for your answer") badge_result="question" ;;
-    "Waiting for your approval") badge_result="approval" ;;
+    "Response ready") printf '%s' "ready" ;;
+    "The last request failed") printf '%s' "failed" ;;
+    "Waiting for your answer") printf '%s' "question" ;;
+    "Waiting for your approval") printf '%s' "approval" ;;
     *)
       case "$summary" in
-        "Turn complete") badge_result="ready" ;;
-        "Turn failed") badge_result="failed" ;;
-        "Input needed") badge_result="question" ;;
-        "Permission requested") badge_result="approval" ;;
+        "Turn complete") printf '%s' "ready" ;;
+        "Turn failed") printf '%s' "failed" ;;
+        "Input needed") printf '%s' "question" ;;
+        "Permission requested") printf '%s' "approval" ;;
       esac
       ;;
   esac
@@ -405,7 +404,7 @@ show_archived_rows() {
   while IFS= read -r -d '' label && IFS= read -r -d '' icon_path &&
     IFS= read -r -d '' desktop && IFS= read -r -d '' app_name &&
     IFS= read -r -d '' body && IFS= read -r -d '' summary; do
-    opencode_badge badge "$app_name" "$body" "$summary"
+    badge=$(opencode_badge "$app_name" "$body" "$summary")
     cache_key="$badge:${#icon_path}:$icon_path$desktop"
     if [[ -n "${icon_cache[$cache_key]+present}" ]]; then
       icon="${icon_cache[$cache_key]}"
@@ -517,7 +516,7 @@ while true; do
   mapfile -d '' -t icon_fields < <(
     jq -j '[.icon_path, .desktop_entry, .app_name, .body, .summary][] | (. // "" | gsub("\u0000"; " ")), "\u0000"' <<< "$record"
   )
-  opencode_badge badge "${icon_fields[2]}" "${icon_fields[3]}" "${icon_fields[4]}"
+  badge=$(opencode_badge "${icon_fields[2]}" "${icon_fields[3]}" "${icon_fields[4]}")
   icon=$(notification_icon "${icon_fields[0]}" "${icon_fields[1]}" "$badge")
 
   while true; do

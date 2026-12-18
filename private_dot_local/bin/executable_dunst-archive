@@ -10,7 +10,8 @@ from pathlib import Path
 
 # ----- Configuration -----
 
-DB_PATH = Path.home() / ".local/share/dunst/notifications.db"
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+DB_PATH = DATA_HOME / "dunst/notifications.db"
 MAX_RECORDS = 2_000
 SQLITE_TIMEOUT = 10
 
