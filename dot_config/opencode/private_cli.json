@@ -4,7 +4,7 @@
     "name": "mocha-transparent",
     "mode": "dark"
   },
-  "animations": true,
+  "animations": false,
   "terminal": {
     "title": false,
     "copy": "select"
@@ -25,10 +25,10 @@
   "session": {
     "sidebar": "hide",
     "scrollbar": false,
-    "thinking": "show",
+    "thinking": "hide",
     "markdown": "rendered",
     "grouping": "auto",
-    "verbosity": "high",
+    "verbosity": "low",
     "new_location": "launch",
     "permissions": "prompt",
     "submit_scroll": "bottom",
