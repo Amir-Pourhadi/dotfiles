@@ -78,6 +78,8 @@ awk -v setting="$setting" -v value="$new_value" '
 ' "$env_file" > "$temp_file"
 
 # Wait for any old-profile update before replacing the display and settings.
+# Lock order: env lock (fd 9) before update lock (fd 8). update-wallpaper
+# takes only fd 8 and reads env under it, so it cannot race the mv below.
 wallpaper_dir="$HOME/Pictures/Wallpapers"
 mkdir -p -- "$wallpaper_dir"
 exec 8>"$wallpaper_dir/.update.lock"

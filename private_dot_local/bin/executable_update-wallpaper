@@ -58,7 +58,6 @@ fi
 response=$(printf '%s' "$API_KEY" | curl --fail --silent --show-error \
   --connect-timeout 5 --max-time 30 --proxy "$PROXY" \
   --get "${search_args[@]}" 'https://wallhaven.cc/api/v1/search') ||
-  fail "Wallhaven search failed. See journalctl --user -u wallpaper.service." ||
   fail "Wallhaven search failed. See journalctl --user -u wallpaper.service."
 url=$(jq -r '.data[]?.path | strings' <<< "$response" | shuf -n 1)
 if [[ -z "$url" ]]; then
