@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["bun"],
+    "paths": {
+      "@opencode/plugin": ["./node_modules/@opencode/plugin/dist/promise/index.d.ts"],
+      "@opencode/plugin/tui": ["./node_modules/@opencode/plugin/dist/tui/index.d.ts"],
+      "@opentui/core": ["./node_modules/@opentui/core/index.d.ts"],
+      "@opentui/solid": ["./node_modules/@opentui/solid/index.d.ts"],
+      "solid-js": ["./node_modules/solid-js/types/index.d.ts"]
+    }
+  },
+  "include": ["../../dot_config/opencode/plugins/**/*.ts", "*.test.ts"]
+}

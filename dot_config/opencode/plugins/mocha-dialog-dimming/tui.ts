@@ -1,4 +1,4 @@
-import { BoxRenderable, RGBA, ScrollBoxRenderable, type Renderable } from "@opentui/core"
+import { BoxRenderable, LayoutEvents, RGBA, ScrollBoxRenderable, type Renderable } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 
 const DIALOG_LAYER = 3000
@@ -7,12 +7,13 @@ const AUTOCOMPLETE_LAYER = 100
 const DEFAULT_BACKDROP = RGBA.fromInts(0, 0, 0, 150)
 const TERMINAL_BACKGROUND = RGBA.defaultBackground()
 const UNDERLAY_OPACITY = 0.6
+const FRAME_DONE = Promise.resolve()
 
 export default Plugin.define({
   id: "mocha.dialog-dimming",
   setup(context) {
     // The host overlay layouts are internal to OpenCode.
-    if (context.app.version !== "2.5.1") return
+    if (context.app.version !== "2.6.3") return
 
     let backdrop: BoxRenderable | undefined
     let panel: BoxRenderable | undefined
@@ -21,6 +22,9 @@ export default Plugin.define({
     let restoreAutocomplete: (() => void) | undefined
     let toast: BoxRenderable | undefined
     let restoreToast: (() => void) | undefined
+    let previousMode: string | undefined
+    let previousTransparency: boolean | undefined
+    const root = context.renderer.root
     const dimmed = new Map<Renderable, { original: number; applied: number }>()
 
     function restoreOpacity(node: Renderable, original: number, applied: number) {
@@ -39,15 +43,22 @@ export default Plugin.define({
       for (const [node, { original, applied }] of dimmed) restoreOpacity(node, original, applied)
     }
 
-    const updateOverlays = async () => {
+    const updateOverlays = (layoutChanged = false) => {
       const canvas = context.theme.background.base
-      const root = context.renderer.root
       const transparent = canvas.a === 0 && context.theme.background.raised.high.a < 1
+      const mode = context.keymap.mode.current()
+      // Discover newly mounted overlays on layout or input mode changes.
+      // On animation-only frames, keep using the boxes already found.
+      const discover = layoutChanged || mode !== previousMode || transparent !== previousTransparency
+      previousMode = mode
+      previousTransparency = transparent
       const cachedAutocomplete =
         autocomplete && !autocomplete.isDestroyed && autocomplete.visible && autocomplete.zIndex === AUTOCOMPLETE_LAYER
           ? autocomplete
           : undefined
-      const nextAutocomplete = transparent ? (cachedAutocomplete ?? findAutocomplete(root)) : undefined
+      const nextAutocomplete = transparent && mode === "autocomplete"
+        ? (cachedAutocomplete ?? (discover ? findAutocomplete(root) : undefined))
+        : undefined
       if (nextAutocomplete !== autocomplete) {
         restoreAutocomplete?.()
         restoreAutocomplete = nextAutocomplete && clearUnderlay(nextAutocomplete)
@@ -56,7 +67,7 @@ export default Plugin.define({
 
       const cachedToast =
         toast && !toast.isDestroyed && toast.visible && toast.zIndex === TOAST_LAYER ? toast : undefined
-      const nextToast = transparent ? (cachedToast ?? findToast(root)) : undefined
+      const nextToast = transparent ? (cachedToast ?? (discover ? findToast(root) : undefined)) : undefined
       if (nextToast !== toast) {
         restoreToast?.()
         restoreToast = nextToast && clearUnderlay(nextToast)
@@ -68,19 +79,18 @@ export default Plugin.define({
         return
       }
 
-      const children = root.getChildren()
-      const nextBackdrop = children
-        .filter((node) => node.zIndex === DIALOG_LAYER)
-        .flatMap((node) => node.getChildren())
+      const cachedBackdrop = backdrop && !backdrop.isDestroyed && backdrop.parent?.parent === root ? backdrop : undefined
+      const children = cachedBackdrop || discover ? root.getChildren() : undefined
+      const nextBackdrop = cachedBackdrop ?? children?.find((node) => node.zIndex === DIALOG_LAYER)?.getChildren()
         .find(
           (node): node is BoxRenderable =>
             node instanceof BoxRenderable &&
             node.zIndex === DIALOG_LAYER &&
-            (node === backdrop || node.backgroundColor.equals(DEFAULT_BACKDROP)),
+            node.backgroundColor.equals(DEFAULT_BACKDROP),
         )
 
       if (nextBackdrop !== backdrop) restore()
-      if (!nextBackdrop) return
+      if (!nextBackdrop || !children) return
 
       // Filling transparent terminal cells with a translucent black box makes them opaque.
       backdrop = nextBackdrop
@@ -94,21 +104,24 @@ export default Plugin.define({
         panel = nextPanel
         if (panel) {
           const box = panel
-          const { backgroundColor, border, borderColor } = box
+          const { backgroundColor, border, borderColor, borderStyle } = box
           const restoreUnderlay = clearUnderlay(box)
           restorePanel = () => {
             if (box.isDestroyed) return
             box.backgroundColor = backgroundColor
             box.border = border
+            box.borderStyle = borderStyle
             box.borderColor = borderColor
             restoreUnderlay()
           }
           box.border = true
+          box.borderStyle = "rounded"
         }
       }
       if (panel) {
-        panel.backgroundColor = canvas
-        panel.borderColor = context.theme.border.base
+        if (!panel.backgroundColor.equals(canvas)) panel.backgroundColor = canvas
+        const border = context.theme.surface("dialog").border.base
+        if (!panel.borderColor.equals(border)) panel.borderColor = border
       }
 
       for (const [node, { original, applied }] of dimmed) {
@@ -124,9 +137,16 @@ export default Plugin.define({
       }
     }
 
-    context.renderer.setFrameCallback(updateOverlays)
+    const frame = () => {
+      updateOverlays()
+      return FRAME_DONE
+    }
+    const onLayout = () => updateOverlays(true)
+    root.on(LayoutEvents.LAYOUT_CHANGED, onLayout)
+    context.renderer.setFrameCallback(frame)
     return () => {
-      context.renderer.removeFrameCallback(updateOverlays)
+      context.renderer.removeFrameCallback(frame)
+      root.off(LayoutEvents.LAYOUT_CHANGED, onLayout)
       restoreAutocomplete?.()
       restoreToast?.()
       restore()
@@ -135,14 +155,11 @@ export default Plugin.define({
 })
 
 function findToast(parent: Renderable): BoxRenderable | undefined {
-  // Toasts are app-level overlays. Search breadth-first over the top few
-  // levels only, and never descend into scrollable content (the transcript).
-  const queue: Array<readonly [Renderable, number]> = [[parent, 0]]
-  for (let index = 0; index < queue.length; index++) {
-    const [node, depth] = queue[index]
-    if (node instanceof BoxRenderable && node.visible && node.zIndex === TOAST_LAYER) return node
-    if (depth >= 4 || node instanceof ScrollBoxRenderable) continue
-    for (const child of node.getChildren()) queue.push([child, depth + 1])
+  // The host mounts the toast directly inside its top-level app box.
+  for (const app of parent.getChildren()) {
+    for (const node of app.getChildren()) {
+      if (node instanceof BoxRenderable && node.visible && node.zIndex === TOAST_LAYER) return node
+    }
   }
 }
 

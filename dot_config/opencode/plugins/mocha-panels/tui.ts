@@ -1,11 +1,13 @@
 import { BoxRenderable, ScrollBoxRenderable, type OptimizedBuffer, type RGBA } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 
+const FRAME_DONE = Promise.resolve()
+
 export default Plugin.define({
   id: "mocha.panels",
   setup(context) {
     // The dividers use the host's internal pane layout.
-    if (context.app.version !== "2.5.1") return
+    if (context.app.version !== "2.6.3") return
 
     context.ui.slot({
       append: "session.panel",
@@ -31,7 +33,7 @@ export default Plugin.define({
     let app: BoxRenderable | undefined
     let restorePaint: (() => void) | undefined
 
-    const update = async () => {
+    const update = () => {
       const root = context.renderer.root
       const next = root.getChildren().find(
         (node): node is BoxRenderable =>
@@ -57,7 +59,7 @@ export default Plugin.define({
           drawDivider(buffer, tabs, border.base, background.base)
         }
 
-        for (const pane of paneEdges(this)) {
+        for (const pane of paneEdges(next)) {
           drawDivider(buffer, pane, border.base, background.base)
         }
       }
@@ -67,9 +69,13 @@ export default Plugin.define({
       }
     }
 
-    context.renderer.setFrameCallback(update)
+    const frame = () => {
+      update()
+      return FRAME_DONE
+    }
+    context.renderer.setFrameCallback(frame)
     return () => {
-      context.renderer.removeFrameCallback(update)
+      context.renderer.removeFrameCallback(frame)
       restorePaint?.()
     }
   },

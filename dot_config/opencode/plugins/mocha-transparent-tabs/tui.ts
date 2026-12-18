@@ -10,21 +10,28 @@ import {
 import { Plugin } from "@opencode/plugin/tui"
 
 type TabText = TextRenderable | TextNodeRenderable
+// The 2.6.3 pulse renderable exposes a setter-only backgroundColor, so it can
+// be cleared here but never read back.
 type TabPulse = Renderable & { backgroundColor: RGBA }
+const FRAME_DONE = Promise.resolve()
 
 export default Plugin.define({
   id: "mocha.transparent-tabs",
   setup(context) {
     // The host tab strip is not a public plugin slot. Recheck the layout on upgrade.
-    if (context.app.version !== "2.5.1") return
+    if (context.app.version !== "2.6.3") return
 
     const changed = new Map<BoxRenderable, { original: RGBA; pulse: TabPulse }>()
-    const titleColors = new Map<TabText, { original: RGBA; applied: RGBA }>()
+    const titleColors = new Map<TabText, { original: RGBA; applied: RGBA; target: RGBA }>()
+    const activeText = new Set<TabText>()
+    let strip: Renderable | undefined
+    let textColor: RGBA | undefined
 
     function restoreTitleColors(active?: ReadonlySet<TabText>) {
       for (const [part, { original, applied }] of titleColors) {
         if (active?.has(part)) continue
-        if (!part.isDestroyed && part.fg?.equals(applied)) part.fg = original
+        const attached = part instanceof TextRenderable ? !part.isDestroyed : part.parent !== null
+        if (attached && part.fg?.equals(applied)) part.fg = original
         titleColors.delete(part)
       }
     }
@@ -32,14 +39,15 @@ export default Plugin.define({
     const restore = () => {
       restoreTitleColors()
       for (const [tab, { original, pulse }] of changed) {
-        if (tab.isDestroyed || tab.backgroundColor.a !== 0) continue
-        tab.backgroundColor = original
+        if (!tab.isDestroyed && tab.backgroundColor.a === 0) tab.backgroundColor = original
+        // The host drives the pulse background reactively from the same color
+        // as the tab, so this only needs to undo the clear until its next update.
         if (!pulse.isDestroyed) pulse.backgroundColor = original
       }
       changed.clear()
     }
 
-    const updateTabs = async () => {
+    const updateTabs = () => {
       const { base, raised } = context.theme.background
       if (base.a !== 0 || raised.base.a !== 0) {
         restore()
@@ -50,50 +58,77 @@ export default Plugin.define({
         if (tab.isDestroyed) changed.delete(tab)
       }
 
-      const activeText = new Set<TabText>()
+      activeText.clear()
       const text = context.theme.text.base
+      if (!textColor?.equals(text)) {
+        restoreTitleColors()
+        textColor = text
+      }
       const accent = context.theme.hue.accent[400]
-      for (const { tab, title, pulse } of horizontalTabs(context.renderer.root)) {
+      const muted = context.theme.text.muted
+      if (strip?.isDestroyed || !strip?.parent) strip = undefined
+      for (const { tab, title, pulse } of horizontalTabs(strip ?? context.renderer.root, strip ? 0 : 6)) {
+        strip ??= tab.parent ?? undefined
         const color = tab.backgroundColor
+        // The horizontal strip blends its colors into opaque RGB, even on a transparent theme.
+        // The pulse background is write-only in the host, so clear it every frame
+        // (its setter no-ops when unchanged) instead of trying to read it back.
         if (color.a !== 0) {
-          // The horizontal strip blends its colors into opaque RGB, even on a transparent theme.
           changed.set(tab, { original: color, pulse })
           tab.backgroundColor = base
-          // The pulse paints its own background while animating, including on hover.
-          pulse.backgroundColor = base
+        } else if (!changed.has(tab)) {
+          changed.set(tab, { original: color, pulse })
         }
+        pulse.backgroundColor = base
 
-        if (!(title.attributes & TextAttributes.BOLD)) continue
-        const spans = title.getTextChildren().filter((part) => part instanceof TextNodeRenderable)
-        for (const part of [title, ...spans]) {
+        const selected = (title.attributes & TextAttributes.BOLD) !== 0
+        const target = selected ? accent : muted
+        const reference = selected ? text : muted
+        function tint(part: TabText) {
           const current = part.fg
-          if (!current) continue
+          if (!current) return
           const previous = titleColors.get(part)
-          const original = previous && current.equals(previous.applied) ? previous.original : current
+          const alreadyTinted = previous && current.equals(previous.applied)
+          const original = alreadyTinted ? previous.original : current
+          // Keep the host's fades and status colors on inactive tabs, capping
+          // hover brightness so only the selected title has the accent.
+          if (!selected && original.r <= muted.r && original.g <= muted.g && original.b <= muted.b) return
+          activeText.add(part)
+          if (previous?.target.equals(target) && previous.original.equals(original)) {
+            if (!alreadyTinted) part.fg = previous.applied
+            return
+          }
           // Tint explicit spans too, preserving the fade on long and scrolling titles.
           const applied = RGBA.fromValues(
-            original.r * accent.r / Math.max(text.r, 1 / 255),
-            original.g * accent.g / Math.max(text.g, 1 / 255),
-            original.b * accent.b / Math.max(text.b, 1 / 255),
+            target.r * Math.min(1, original.r / Math.max(reference.r, 1 / 255)),
+            target.g * Math.min(1, original.g / Math.max(reference.g, 1 / 255)),
+            target.b * Math.min(1, original.b / Math.max(reference.b, 1 / 255)),
             original.a,
           )
-          activeText.add(part)
-          titleColors.set(part, { original, applied })
+          titleColors.set(part, { original, applied, target })
           if (!current.equals(applied)) part.fg = applied
+        }
+        tint(title)
+        for (const part of title.getTextChildren()) {
+          if (part instanceof TextNodeRenderable) tint(part)
         }
       }
       restoreTitleColors(activeText)
     }
 
-    context.renderer.setFrameCallback(updateTabs)
+    const frame = () => {
+      updateTabs()
+      return FRAME_DONE
+    }
+    context.renderer.setFrameCallback(frame)
     return () => {
-      context.renderer.removeFrameCallback(updateTabs)
+      context.renderer.removeFrameCallback(frame)
       restore()
     }
   },
 })
 
-function* horizontalTabs(root: Renderable): Generator<{ tab: BoxRenderable; title: TextRenderable; pulse: TabPulse }> {
+function* horizontalTabs(root: Renderable, depth: number): Generator<{ tab: BoxRenderable; title: TextRenderable; pulse: TabPulse }> {
   for (const node of root.getChildren()) {
     if (!(node instanceof BoxRenderable) || node instanceof ScrollBoxRenderable) continue
 
@@ -113,6 +148,6 @@ function* horizontalTabs(root: Renderable): Generator<{ tab: BoxRenderable; titl
       }
     }
 
-    yield* horizontalTabs(node)
+    if (depth > 0) yield* horizontalTabs(node, depth - 1)
   }
 }

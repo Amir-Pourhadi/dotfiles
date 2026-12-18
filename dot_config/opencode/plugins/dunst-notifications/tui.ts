@@ -6,9 +6,9 @@ import { basename, join } from "node:path"
 import { promisify } from "node:util"
 import { Plugin } from "@opencode/plugin/tui"
 import { createEffect, createSignal, onCleanup } from "solid-js"
-import { paneSessions } from "./focus"
 
 const exec = promisify(execFile)
+const paneSessions = "@opencode-notification-sessions"
 
 export default Plugin.define({
   id: "dotfiles.dunst-focus",

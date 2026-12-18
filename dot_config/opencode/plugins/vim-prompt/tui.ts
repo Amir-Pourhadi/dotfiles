@@ -1,19 +1,19 @@
 import {
-  BoxRenderable, EmbeddedTerminalRenderable, RGBA, ScrollBoxRenderable, TextareaRenderable, TextNodeRenderable,
+  BoxRenderable, ScrollBoxRenderable, TextareaRenderable, TextAttributes, TextNodeRenderable,
   TextRenderable,
-  type EditorTraits, type KeyEvent, type Renderable,
+  type EditorTraits, type Renderable, type SyntaxStyle,
 } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
-import { createComputed, createRoot } from "solid-js"
+import type { JSX } from "@opentui/solid"
+import { createComputed, createRoot, createSignal } from "solid-js"
 import { AdmissionTracker } from "./admissions"
+import { ComposerView, type Prompt } from "./composer-view"
 import { restoreDraft, snapshotDraft } from "./draft"
 import { editInSplit } from "./editor"
 import { formatKey, shortcutSearchText, shortcuts, unavailableShortcut } from "./shortcuts"
 
 // The @opentui/core value imports must stay in this entry file: the host
 // resolves them here, but not from sibling plugin modules.
-
-type Prompt = { input: TextareaRenderable; rail: BoxRenderable; container: BoxRenderable }
 
 function findPrompt(node: Renderable): Prompt | undefined {
   if (node instanceof TextareaRenderable) {
@@ -47,99 +47,33 @@ function findAgentLabel(input: TextareaRenderable) {
   if (text instanceof TextNodeRenderable) return text
 }
 
-/** Owns composer visibility plus the red rail/label shown for a draft in Normal mode. */
-class ComposerView {
-  private readonly hidden = new Set<Renderable>()
-  private originalRailColor: RGBA | undefined
-  private appliedRailColor: RGBA | undefined
-  private coloredLabel: { node: TextNodeRenderable; color: RGBA | undefined; applied: RGBA } | undefined
-
-  constructor(private readonly prompt: Prompt) {}
-
-  show() {
-    for (const node of this.hidden) {
-      if (!node.isDestroyed) node.visible = true
-    }
-    this.hidden.clear()
-  }
-
-  /** Hide the composer box only; the footer row (last child) always stays. */
-  hideComposer() {
-    // Without taking over the host's visibility on the container, which also
-    // hides the composer while Find is open.
-    for (const node of this.prompt.container.getChildren().slice(0, -1)) {
-      if (!node.visible) continue
-      node.visible = false
-      this.hidden.add(node)
-    }
-  }
-
-  hideAll() {
-    for (const node of this.prompt.container.getChildren()) {
-      if (!node.visible) continue
-      node.visible = false
-      this.hidden.add(node)
-    }
-  }
-
-  showNative() {
-    this.show()
-    this.restoreAppearance()
-  }
-
-  dispose() {
-    this.showNative()
-  }
-
-  showCommand(color: RGBA) {
-    this.show()
-    const { rail, input } = this.prompt
-    if (!rail.isDestroyed && !rail.borderColor.equals(color)) {
-      this.originalRailColor = rail.borderColor
-      rail.borderColor = color
-      this.appliedRailColor = color
-    }
-
-    const label = findAgentLabel(input)
-    if (!label) return
-    if (this.coloredLabel?.node !== label) {
-      this.restoreLabel()
-      this.coloredLabel = { node: label, color: label.fg, applied: color }
-    }
-    this.coloredLabel.applied = color
-    if (!label.fg?.equals(color)) label.fg = color
-  }
-
-  restoreAppearance() {
-    this.restoreLabel()
-    const { rail } = this.prompt
-    if (this.originalRailColor && !rail.isDestroyed && rail.borderColor.equals(this.appliedRailColor)) {
-      rail.borderColor = this.originalRailColor
-    }
-    this.originalRailColor = undefined
-    this.appliedRailColor = undefined
-  }
-
-  private restoreLabel() {
-    const colored = this.coloredLabel
-    this.coloredLabel = undefined
-    if (!colored || colored.node.isDestroyed) return
-    if (colored.node.fg?.equals(colored.applied)) colored.node.fg = colored.color
-  }
-}
-
 const GUIDE_TITLE = "Shortcuts"
-const GUIDE_BINDS = [
-  "space", "semicolon", "backslash", "quote", "period", "comma", "equal", "lt", "gt",
-  "#", "$", "%", "^", "&", "*", "(", ")", "_", "|", "~",
-  "shift+leftbracket", "shift+rightbracket",
-].join(",")
+const NORMAL_MODE_ICON = "\u{F0633}" // Apple Command glyph in Maple Mono NF
+const PASTE_STYLE = "extmark.paste"
+const FRAME_DONE = Promise.resolve()
+
+function isTranscript(node: Renderable, prompt: Prompt) {
+  if (!(node instanceof ScrollBoxRenderable)) return false
+  // The transcript wrapper and composer dock are siblings in the chat column.
+  const column = node.parent?.parent
+  if (!column || column.getChildren()[0] !== node.parent) return false
+  for (let ancestor = prompt.container.parent; ancestor && ancestor.id !== "session-pane"; ancestor = ancestor.parent) {
+    if (ancestor === column) return true
+  }
+  return false
+}
 
 export default Plugin.define({
   id: "vim.prompt",
   setup(context) {
     // The composer's renderable tree and traits are internal to the host.
-    if (context.app.version !== "2.5.1") return
+    if (context.app.version !== "2.6.3") {
+      context.ui.toast.show({
+        message: `Local prompt modes are paused on OpenCode ${context.app.version}; last verified on 2.6.3.`,
+        variant: "warning",
+      })
+      return
+    }
 
     const { renderer } = context
     const route = () => context.ui.router.current()
@@ -151,9 +85,27 @@ export default Plugin.define({
     let disposed = false
     let guideOpen = false
     let view: ComposerView | undefined
+    let pasteSyntax: SyntaxStyle | null = null
+    let restorePasteStyle: (() => void) | undefined
     const admissions = new AdmissionTracker()
-    // Plugin storage memory survives hot reloads (but not TUI exit).
-    const [editorSize, setEditorSize] = context.storage.memory("editor-size", { initial: { percent: 33 } })
+    const [editorSize, setEditorSize] = context.storage.store("editor-size", { initial: { percent: 33 } })
+    const [mode, setMode] = createSignal<"Normal" | "Insert">("Normal")
+    context.ui.slot({
+      prepend: "prompt.footer",
+      render(props) {
+        const label = new TextRenderable(renderer, { flexShrink: 0 })
+        createComputed(() => {
+          const shell = props.mode === "shell"
+          label.visible = shell || mode() === "Normal"
+          // Leave room for the wide Nerd Font glyph to overhang its cell.
+          label.content = shell ? "Shell" : `${NORMAL_MODE_ICON} `
+          label.attributes = shell ? 0 : TextAttributes.BOLD
+          label.fg = shell ? context.theme.text.base : context.theme.text.action.primary.focused
+        })
+        // The Solid renderer accepts native renderables as slot children.
+        return label as unknown as JSX.Element
+      },
+    })
 
     function currentRoute() {
       const current = route()
@@ -164,20 +116,43 @@ export default Plugin.define({
     function activePrompt() {
       // Note: focusable is deliberately not checked. Normal mode sets it to
       // false so the host cannot refocus the composer after each keypress.
-      if (!prompt || prompt.input.isDestroyed || promptRoute !== currentRoute()) return
+      if (!prompt || prompt.input.isDestroyed || !prompt.container.visible || promptRoute !== currentRoute()) return
       const focused = renderer.currentFocusedRenderable
       // A clicked transcript keeps Normal shortcuts working.
-      if (!focused || focused === prompt.input || focused instanceof ScrollBoxRenderable) return prompt
+      if (!focused || focused === prompt.input || (promptRoute !== "home" && isTranscript(focused, prompt))) return prompt
     }
 
     function setInsert(value: boolean) {
       insert = value
+      setMode(value ? "Insert" : "Normal")
       admissions.clearPending()
       if (promptRoute === "home") homeInsert = value
     }
 
-    function commandColor() {
-      return context.theme.hue.red?.[300] ?? RGBA.fromHex("#F38BA8")
+    function updatePasteStyle(input: TextareaRenderable) {
+      const syntax = input.syntaxStyle
+      if (syntax === pasteSyntax) return
+      restorePasteStyle?.()
+      restorePasteStyle = undefined
+      pasteSyntax = syntax
+      const original = syntax?.getStyle(PASTE_STYLE)
+      if (!syntax || !original) return
+
+      // The named style also covers pasted chips restored from older drafts.
+      const dark = context.themeMode === "dark"
+      syntax.registerStyle(PASTE_STYLE, {
+        ...original,
+        fg: dark ? "#f9e2af" : "#503c12",
+        bg: dark ? "#2d271a" : "#fff3d6",
+      })
+      input.requestRender()
+      restorePasteStyle = () => {
+        try {
+          syntax.registerStyle(PASTE_STYLE, original)
+        } catch {
+          // OpenCode may already have destroyed this style after a theme change.
+        }
+      }
     }
 
     function updateComposer() {
@@ -205,7 +180,7 @@ export default Plugin.define({
         }
         if (active.input.focused) active.input.blur()
         active.input.focusable = false
-        view.showCommand(commandColor())
+        view.showCommand(context.theme.text.feedback.error.base, findAgentLabel(active.input))
       } else {
         if (active.input.focused) active.input.blur()
         active.input.focusable = false
@@ -236,6 +211,7 @@ export default Plugin.define({
       editing = true
       setInsert(false)
       updateComposer()
+      let resumeInsert = false
       try {
         const result = await editInSplit(
           pane,
@@ -251,9 +227,14 @@ export default Plugin.define({
           },
           {
             sizePercent: editorSize.percent,
-            onSize: (percent) => setEditorSize((draft) => {
-              draft.percent = percent
-            }),
+            onSize: async (percent) => {
+              if (disposed || editorSize.percent === percent) return
+              try {
+                await setEditorSize((draft) => { draft.percent = percent })
+              } catch {
+                if (!disposed) context.ui.toast.show({ message: "Couldn't save the split editor size.", variant: "warning" })
+              }
+            },
           },
         )
         if (result.status === "kept") {
@@ -261,20 +242,23 @@ export default Plugin.define({
             message: `OpenCode draft changed or closed. Edited copy saved at ${result.path}`,
             variant: "warning",
           })
+        } else {
+          resumeInsert = true
         }
       } catch (error) {
-        context.ui.toast.show({
-          title: "Couldn't open the split editor",
+        if (!disposed) context.ui.toast.show({
+          title: "Split editor failed",
           message: error instanceof Error ? error.message : String(error),
           variant: "error",
         })
       } finally {
         editing = false
-        if (!disposed && currentRoute() === key && activePrompt()?.input === input) enterInsert()
+        if (resumeInsert && !disposed && currentRoute() === key && activePrompt()?.input === input) enterInsert()
+        else if (!disposed) updateComposer()
       }
     }
 
-    const scan = async () => {
+    const scan = () => {
       const key = currentRoute()
       if (key !== promptRoute || !prompt || prompt.input.isDestroyed) {
         view?.showNative()
@@ -284,10 +268,16 @@ export default Plugin.define({
         view = prompt ? new ComposerView(prompt) : undefined
         // A failed first send can return home with its draft restored.
         if (key === "home" && prompt) insert = homeInsert && draftHasContent(prompt.input)
+        setMode(insert ? "Insert" : "Normal")
       }
+      if (prompt) updatePasteStyle(prompt.input)
       updateComposer()
     }
-    renderer.setFrameCallback(scan)
+    const frame = () => {
+      scan()
+      return FRAME_DONE
+    }
+    renderer.setFrameCallback(frame)
 
     const stopWatching = createRoot((dispose) => {
       createComputed(() => {
@@ -305,10 +295,11 @@ export default Plugin.define({
       return dispose
     })
     const unlisten = context.data.on("session.inbox.enqueued", ({ data }) => {
-      const admission = admissions.take(data.sessionID, data.inboxID)
+      const echoed = context.data.session.pending.list(data.sessionID).find((item) => item.id === data.inboxID)
+      const admission = admissions.take(data.sessionID, data.inboxID, echoed)
       if (!admission) return
-      const { input, ready } = admission
-      if (!ready || !insert || prompt?.input !== input || input.isDestroyed || input.plainText !== "") return
+      const { input } = admission
+      if (!insert || prompt?.input !== input || input.isDestroyed || input.plainText !== "") return
       setInsert(false)
       updateComposer()
     })
@@ -322,6 +313,7 @@ export default Plugin.define({
     function commandSnapshot() {
       const snapshot = new Map<string, boolean>()
       for (const entry of context.keymap.commands()) {
+        if (!entry.id) continue
         const enabled = typeof entry.enabled === "function" ? entry.enabled() : entry.enabled !== false
         snapshot.set(entry.id, (snapshot.get(entry.id) ?? false) || enabled)
       }
@@ -347,8 +339,6 @@ export default Plugin.define({
         case "first-tab":
         case "last-tab":
           return context.ui.tabs.enabled() && openTabIDs().length > 0
-        case "terminal-focus":
-          return available("terminal.close", snapshot) && available("pane.focus.right", snapshot)
         case "variant.list":
           return context.ui.model.variant.list().length > 0
       }
@@ -385,6 +375,7 @@ export default Plugin.define({
           shellInput.gotoBufferHome()
           renderer.keyInput.processParsedKey({
             name: "!", sequence: "!", number: false, raw: "!", eventType: "press", source: "raw",
+            ctrl: false, shift: false, meta: false, option: false,
           })
           return
         }
@@ -419,7 +410,6 @@ export default Plugin.define({
           if (sessionID) context.ui.tabs.focus(sessionID)
           return
         }
-        case "terminal-focus": return context.keymap.dispatch("pane.focus.right")
         case "session.cd": {
           const key = currentRoute()
           const directory = await context.ui.dialog.prompt({ title: "Change working directory", placeholder: "Directory" })
@@ -460,7 +450,7 @@ export default Plugin.define({
       try {
         const selection = context.ui.dialog.select({
           title: GUIDE_TITLE,
-          placeholder: "Find a shortcut",
+          placeholder: "Search actions or keys (/ or i; e.g. /gg)",
           options,
         })
         context.ui.dialog.set({ centered: true })
@@ -487,27 +477,6 @@ export default Plugin.define({
         }],
       }))
     }
-    // The host terminal forwards keys ahead of its keymap. Reserve only the
-    // two pane-return chords here and leave bare Tab to shell completion.
-    function returnFromTerminal(event: KeyEvent) {
-      if (!(renderer.currentFocusedRenderable instanceof EmbeddedTerminalRenderable)) return
-      const alt = event.meta || event.option
-      if (event.ctrl || event.super || event.hyper) return
-      if (alt && event.name === "backspace" && !event.shift && available("terminal.close")) {
-        event.preventDefault()
-        event.stopPropagation()
-        context.keymap.dispatch("terminal.close")
-        return
-      }
-      const back = (event.name === "left" && alt && !event.shift) ||
-        (!insert && event.name === "tab" && event.shift && !alt)
-      if (!back || !available("pane.focus.left")) return
-      event.preventDefault()
-      event.stopPropagation()
-      context.keymap.dispatch("pane.focus.left")
-    }
-    renderer.keyInput.prependListener("keypress", returnFromTerminal)
-
     context.keymap.layer(() => ({
       mode: "global",
       priority: 100000,
@@ -550,7 +519,7 @@ export default Plugin.define({
         {
           id: "vim-prompt.guide",
           title: "Show Normal-mode shortcuts",
-          bind: GUIDE_BINDS,
+          bind: "space",
           enabled: inNormal,
           run: showGuide,
         },
@@ -573,11 +542,11 @@ export default Plugin.define({
 
     return () => {
       disposed = true
-      renderer.removeFrameCallback(scan)
-      renderer.keyInput.off("keypress", returnFromTerminal)
+      renderer.removeFrameCallback(frame)
       unlisten()
       stopWatching()
-      view?.dispose()
+      restorePasteStyle?.()
+      view?.showNative()
       const active = activePrompt()
       if (active) {
         active.input.focusable = true

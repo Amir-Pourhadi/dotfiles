@@ -1,68 +1,84 @@
-import { InputRenderable, ScrollBoxRenderable, TextareaRenderable, type Renderable } from "@opentui/core"
+import { InputRenderable, ScrollBoxRenderable, type Renderable } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 
 const DIALOG_LAYER = 3000
+const FRAME_DONE = Promise.resolve()
 
 export default Plugin.define({
   id: "vim.dialog",
   setup(context) {
     // The host dialog layer (zIndex 3000) is internal to OpenCode.
-    if (context.app.version !== "2.5.1") return
+    if (context.app.version !== "2.6.3") return
 
     let backdrop: Renderable | undefined
-    let input: InputRenderable | TextareaRenderable | undefined
+    let panel: Renderable | undefined
+    let list: ScrollBoxRenderable | undefined
+    let input: InputRenderable | undefined
     let normal = false
 
-    const focusable = (node: InputRenderable | TextareaRenderable) =>
-      node as InputRenderable & { focus?: () => void; blur?: () => void }
-
-    const scan = async () => {
+    const scan = () => {
       const root = context.renderer.root
-      const next = root
-        .getChildren()
-        .filter((node) => node.zIndex === DIALOG_LAYER)
-        .flatMap((node) => node.getChildren())
-        .find((node) => node.zIndex === DIALOG_LAYER)
-      if (next === backdrop) return
-      backdrop = next
-      input = undefined
-      normal = false
-      if (!next) return
+      const next = backdrop && !backdrop.isDestroyed && backdrop.parent?.parent === root
+        ? backdrop
+        : root.getChildren().find((node) => node.zIndex === DIALOG_LAYER)?.getChildren()
+          .find((node) => node.zIndex === DIALOG_LAYER)
+      const nextPanel = next?.getChildren()[0]
+      if (next !== backdrop || nextPanel !== panel || input?.isDestroyed) {
+        backdrop = next
+        panel = nextPanel
+        input = undefined
+        list = undefined
+        normal = false
+      }
+      if (!panel) return
+      if (input?.focused) normal = false
+      if (list && !list.isDestroyed) return
+      if (!context.keymap.commands().some((command) =>
+        command.id === "dialog.select.next" &&
+        (typeof command.enabled === "function" ? command.enabled() : command.enabled !== false)
+      )) return
 
-      // Select-style dialogs (scrollable list, with or without a search
-      // input) get a normal mode; plain prompts and confirmations keep
-      // typing as-is.
-      let foundInput: InputRenderable | TextareaRenderable | undefined
-      let foundScroll = false
+      // The list can mount later, or disappear while a search has no matches.
+      // Keep the search input active during an empty result.
+      let foundInput: InputRenderable | undefined
+      let foundList: ScrollBoxRenderable | undefined
       const walk = (node: Renderable) => {
-        if (!foundInput && (node instanceof InputRenderable || node instanceof TextareaRenderable)) {
-          foundInput = node
+        if (node instanceof ScrollBoxRenderable) {
+          foundList ??= node
+          return
         }
-        if (node instanceof ScrollBoxRenderable) foundScroll = true
+        if (node instanceof InputRenderable && node.traits.status === "FILTER") foundInput = node
         for (const child of node.getChildren()) walk(child)
       }
-      walk(next)
-      if (!foundScroll) return
+      walk(panel)
+      if (!foundList) return
 
+      list = foundList
+      if (input && input === foundInput) return
       input = foundInput
       normal = true
-      if (foundInput) focusable(foundInput).blur?.()
+      input?.blur()
     }
 
-    context.renderer.setFrameCallback(scan)
+    const frame = () => {
+      scan()
+      return FRAME_DONE
+    }
+    context.renderer.setFrameCallback(frame)
 
     const move = (id: string) => () => context.keymap.dispatch(id)
-    const active = () =>
-      backdrop !== undefined && !backdrop.isDestroyed && (input === undefined || !input.isDestroyed)
-    const inNormal = () => normal && active()
-    const inInsert = () => !normal && active()
+    const hasInput = () => input !== undefined && !input.isDestroyed
+    const active = () => panel !== undefined && !panel.isDestroyed &&
+      ((list !== undefined && !list.isDestroyed) || hasInput())
+    const inNormal = () => normal && active() && !input?.focused
+    const inInsert = () => active() && hasInput() && (!normal || input?.focused === true)
     const enterInsert = () => {
       normal = false
-      if (input) focusable(input).focus?.()
+      input?.focus()
     }
 
     context.keymap.layer(() => ({
-      mode: "global",
+      mode: "modal",
       priority: 100000,
       commands: [
         { id: "vim-dialog.next", title: "Dialog: next (vim)", bind: "j", enabled: inNormal, run: move("dialog.select.next") },
@@ -75,14 +91,14 @@ export default Plugin.define({
           id: "vim-dialog.search",
           title: "Dialog: search (vim)",
           bind: "/",
-          enabled: inNormal,
+          enabled: () => inNormal() && hasInput(),
           run: enterInsert,
         },
         {
           id: "vim-dialog.insert",
           title: "Dialog: insert mode (vim)",
           bind: "i",
-          enabled: inNormal,
+          enabled: () => inNormal() && hasInput(),
           run: enterInsert,
         },
         {
@@ -92,7 +108,7 @@ export default Plugin.define({
           enabled: inInsert,
           run: () => {
             normal = true
-            if (input) focusable(input).blur?.()
+            input?.blur()
           },
         },
         {
@@ -118,7 +134,7 @@ export default Plugin.define({
     }))
 
     return () => {
-      context.renderer.removeFrameCallback(scan)
+      context.renderer.removeFrameCallback(frame)
     }
   },
 })

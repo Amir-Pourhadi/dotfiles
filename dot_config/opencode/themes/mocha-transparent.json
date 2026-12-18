@@ -53,7 +53,7 @@
         },
         "secondary": {
           "base": "transparent",
-          "$hovered": "#cba6f720",
+          "$hovered": "$background.action.primary.$hovered",
           "$focused": "$background.selection"
         },
         "destructive": {
@@ -81,7 +81,7 @@
       },
       "background": {
         "added": "#7cdb7624",
-        "removed": "#ff5f6824",
+        "removed": "$background.action.destructive.base",
         "context": "transparent"
       },
       "highlight": {
@@ -133,7 +133,8 @@
     "@dialog": {
       "background": {
         "base": "#000000"
-      }
+      },
+      "border": { "base": "$hue.neutral.600" }
     }
   },
   "dark": {

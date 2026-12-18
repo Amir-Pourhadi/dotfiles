@@ -58,6 +58,7 @@
     "session.line.down": "ctrl+alt+e,alt+j",
     "session.message.next": "alt+n",
     "session.message.previous": "alt+p",
+    "session.parent": "up,shift+backspace",
     "session.tab.next": "ctrl+tab,alt+down,alt+l",
     "session.tab.previous": "ctrl+shift+tab,alt+up,alt+h",
     "diff.next_file": "n",

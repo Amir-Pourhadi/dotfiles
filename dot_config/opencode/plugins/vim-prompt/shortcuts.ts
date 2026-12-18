@@ -18,6 +18,7 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
   ]],
   ["Transcript", [
     ["t", "Open timeline", "session.timeline"],
+    ["shift+t", "Jump to last user message", "session.messages_last_user"],
     ["f", "Find in transcript", "session.find"],
     ["j", "Scroll down one line", "session.line.down"],
     ["k", "Scroll up one line", "session.line.up"],
@@ -27,11 +28,11 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
     ["shift+k", "Jump to previous user message", "session.message.user.previous"],
     ["gg", "Jump to first message", "session.first"],
     ["shift+g", "Jump to last message", "session.last"],
-    // In 2.5.1 the page commands move half the viewport; half.page moves one quarter.
+    // The host's page commands move half the viewport.
     ["ctrl+d", "Scroll down half a page", "session.page.down"],
     ["ctrl+u", "Scroll up half a page", "session.page.up"],
-    ["z", "Cycle transcript detail", "session.verbosity.cycle"],
-    ["shift+z", "Change thinking block visibility", "session.toggle.thinking"],
+    ["z", "Cycle transcript verbosity", "session.verbosity.cycle"],
+    ["shift+z", "Toggle thinking visibility", "session.toggle.thinking"],
     ["shift+e", "Toggle exploration grouping", "session.toggle.exploration_grouping"],
     ["y", "Copy transcript", "session.copy"],
     ["shift+y", "Copy last assistant message", "messages.copy"],
@@ -54,6 +55,7 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
       [String((index + 1) % 10), `Switch to tab ${index + 1}`, `session.tab.select.${index + 1}`]),
     ["r", "Rename session", "session.rename"],
     ["shift+f", "Fork session from message", "session.fork"],
+    ["shift+backspace", "Go to parent session", "session.parent"],
     ["shift+x", "Copy session ID", "session.copy.id"],
     ["shift+d", "Change working directory", "session.cd"],
     ["shift+c", "Compact session", "session.compact"],
@@ -66,15 +68,12 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
     ["?", "Open /btw", "session.aside"],
     ["shift+b", "Background blocking tools", "session.background"],
     ["b", "Toggle sidebar", "session.sidebar.toggle"],
-    ["`", "Toggle terminal pane", "terminal.toggle"],
-    ["shift+t", "Focus terminal", "terminal-focus"],
     ["alt+right,tab,shift+tab", "Focus right pane", "pane.focus.right"],
-    ["shift+backspace", "Close terminal pane", "terminal.close"],
     ["shift+v", "Play or pause picture-in-picture", "media.pip.toggle"],
   ]],
   ["Agents and models", [
-    ["a", "List agents", "agent.list"],
-    ["shift+a", "Cycle to next agent", "agent.cycle"],
+    ["a", "Cycle to next agent", "agent.cycle"],
+    ["shift+a", "List agents", "agent.list"],
     ["m", "List models", "model.list"],
     ["shift+n", "Cycle to next recent model", "model.cycle_recent"],
     ["shift+m", "List model variants", "variant.list"],
@@ -94,8 +93,7 @@ const unavailable: Record<string, string> = {
   "prompt.stash.list": "No stashed drafts.",
   "prompt.stash.pop": "No stashed drafts.",
   "session.queued_prompts": "No queued messages.",
-  "terminal-focus": "No terminal pane open.",
-  "terminal.close": "No terminal pane open.",
+  "session.parent": "No parent session.",
   "variant.list": "No variants for the current model.",
 }
 

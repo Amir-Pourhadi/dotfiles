@@ -18,7 +18,28 @@
     "bash": {
       "*": "allow",
       "rm *": "ask",
-      "sudo *": "ask"
+      "sudo *": "ask",
+      "doas *": "ask",
+      "git reset *": "ask",
+      "git clean *": "ask",
+      "git push *--force*": "ask",
+      "git push -f *": "ask",
+      "git push * -f *": "ask",
+      "chmod -*R*": "ask",
+      "chmod --recursive *": "ask",
+      "chown -*R*": "ask",
+      "chown --recursive *": "ask",
+      "dd *": "ask",
+      "mkfs*": "ask",
+      "wipefs *": "ask",
+      "find -delete *": "ask",
+      "find * -delete *": "ask",
+      "sh": "ask",
+      "sh -s*": "ask",
+      "bash": "ask",
+      "bash -s*": "ask",
+      "zsh": "ask",
+      "zsh -s*": "ask"
     }
   },
   "agent": {
@@ -42,7 +63,7 @@
     },
     "playwright": {
       "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest"],
+      "command": ["npx", "-y", "@playwright/mcp@0.0.88"],
       "enabled": false
     }
   }

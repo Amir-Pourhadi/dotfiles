@@ -1,13 +1,14 @@
 import type { TextareaRenderable } from "@opentui/core"
 
 type PendingItem = { readonly id: string; readonly type: string }
-type Admission = { input: TextareaRenderable; ready: boolean }
+type Admission = { item: PendingItem; input: TextareaRenderable; ready: boolean }
 
 /**
  * Recognizes this client's optimistic prompt admission so a successful send
  * can return to Normal mode. The TUI adds its own pending item first, then
- * receives the server's durable echo; only locally pending IDs survive to
- * the next microtask, which is how remote sends are excluded.
+ * receives the server's durable echo. An earlier observation is normally
+ * enough to tell a local send from a remote event. In the same microtask,
+ * the durable upsert must have replaced the optimistic object to qualify.
  */
 export class AdmissionTracker {
   private observedSession: string | undefined
@@ -32,7 +33,7 @@ export class AdmissionTracker {
     if (sessionID && sessionID === this.observedSession && eligible && input) {
       const item = items.findLast((entry) => entry.type === "user" && !this.previousIDs.has(entry.id))
       if (item) {
-        const candidate: Admission = { input, ready: false }
+        const candidate: Admission = { item, input, ready: false }
         this.pending.set(item.id, candidate)
         queueMicrotask(() => {
           candidate.ready = true
@@ -43,11 +44,13 @@ export class AdmissionTracker {
     this.previousIDs = nextIDs
   }
 
-  take(sessionID: string, id: string) {
+  take(sessionID: string, id: string, echoed?: PendingItem) {
     if (sessionID !== this.observedSession) return
     const admission = this.pending.get(id)
     if (!admission) return
+    if (!admission.ready && !echoed) return
     this.pending.delete(id)
+    if (!admission.ready && echoed === admission.item) return
     return admission
   }
 }
