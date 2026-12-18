@@ -29,8 +29,9 @@ export default Plugin.define({
       normal = false
       if (!next) return
 
-      // Only select-style dialogs (search input + scrollable list) get a
-      // normal mode; plain prompts and confirmations keep typing as-is.
+      // Select-style dialogs (scrollable list, with or without a search
+      // input) get a normal mode; plain prompts and confirmations keep
+      // typing as-is.
       let foundInput: InputRenderable | TextareaRenderable | undefined
       let foundScroll = false
       const walk = (node: Renderable) => {
@@ -41,21 +42,18 @@ export default Plugin.define({
         for (const child of node.getChildren()) walk(child)
       }
       walk(next)
-      if (!foundInput || !foundScroll) return
+      if (!foundScroll) return
 
       input = foundInput
       normal = true
-      focusable(foundInput).blur?.()
+      if (foundInput) focusable(foundInput).blur?.()
     }
 
     context.renderer.setFrameCallback(scan)
 
     const move = (id: string) => () => context.keymap.dispatch(id)
-    // The host page step is 10 items; half a page is 5.
-    const step = (id: string, times: number) => () => {
-      for (let index = 0; index < times; index++) context.keymap.dispatch(id)
-    }
-    const active = () => input !== undefined && !input.isDestroyed && backdrop !== undefined && !backdrop.isDestroyed
+    const active = () =>
+      backdrop !== undefined && !backdrop.isDestroyed && (input === undefined || !input.isDestroyed)
     const inNormal = () => normal && active()
     const inInsert = () => !normal && active()
     const enterInsert = () => {
@@ -71,8 +69,6 @@ export default Plugin.define({
         { id: "vim-dialog.prev", title: "Dialog: previous (vim)", bind: "k", enabled: inNormal, run: move("dialog.select.prev") },
         { id: "vim-dialog.page-down", title: "Dialog: page down (vim)", bind: "l", enabled: inNormal, run: move("dialog.select.page_down") },
         { id: "vim-dialog.page-up", title: "Dialog: page up (vim)", bind: "h", enabled: inNormal, run: move("dialog.select.page_up") },
-        { id: "vim-dialog.half-down", title: "Dialog: half page down (vim)", bind: "ctrl+d", enabled: inNormal, run: step("dialog.select.next", 5) },
-        { id: "vim-dialog.half-up", title: "Dialog: half page up (vim)", bind: "ctrl+u", enabled: inNormal, run: step("dialog.select.prev", 5) },
         { id: "vim-dialog.home", title: "Dialog: first (vim)", bind: "gg", enabled: inNormal, run: move("dialog.select.home") },
         { id: "vim-dialog.end", title: "Dialog: last (vim)", bind: "shift+g", enabled: inNormal, run: move("dialog.select.end") },
         {
@@ -112,8 +108,6 @@ export default Plugin.define({
         "vim-dialog.prev",
         "vim-dialog.page-down",
         "vim-dialog.page-up",
-        "vim-dialog.half-down",
-        "vim-dialog.half-up",
         "vim-dialog.home",
         "vim-dialog.end",
         "vim-dialog.search",
