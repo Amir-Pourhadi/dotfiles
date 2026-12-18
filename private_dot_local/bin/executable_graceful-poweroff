@@ -187,7 +187,15 @@ close_apps() {
 }
 
 stop_unit() {
-  local unit=$1 start=$SECONDS state rc
+  local unit=$1 start=$SECONDS state rc loadstate
+  if ! loadstate=$(timeout "$SERVICE_TIMEOUT" systemctl --user show "$unit" -p LoadState --value); then
+    log "service $unit: could not query load state"
+    return 1
+  fi
+  if [[ "$loadstate" == "not-found" ]]; then
+    log "service $unit: not installed, skipping"
+    return 0
+  fi
   if ! state=$(timeout "$SERVICE_TIMEOUT" systemctl --user show "$unit" -p ActiveState --value); then
     log "service $unit: could not query state"
     return 1

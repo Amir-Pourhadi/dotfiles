@@ -177,14 +177,15 @@ The game service logs at info level and leaves games' fullscreen state
 unchanged.
 
 The desktop startup service waits up to 15 seconds for a NetworkManager
-connection and a powered Bluetooth adapter. It starts Throne first, then waits
+connection. It starts Throne first, then waits
 up to 40 seconds for Firefox's system SOCKS5 proxy at `127.0.0.1:10808` to
 return HTTP 200 from `https://www.youtube.com` — a site unreachable directly
 here. If that check fails or any app cannot launch or show a window, startup
 shows a normal-urgency warning but still launches the app and continues; no
-failure leaves later apps unstarted. It then starts WezTerm, Telegram, Thunar,
-and KeePassXC, waiting briefly for each window and skipping apps that already
-have one. WezTerm attaches to `system` through its own configuration. A final
+failure leaves later apps unstarted. It then launches WezTerm, Telegram,
+and KeePassXC in the background without waiting for their windows, skipping
+any that already have one. WezTerm attaches to `system` through its own
+configuration. A final
 normal notification with a computer icon says the workspace is ready.
 
 When migrating from the old setup, run
