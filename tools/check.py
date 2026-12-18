@@ -24,8 +24,10 @@ def check_scripts():
             source = path.read_text()
             if source.startswith("#!/usr/bin/env bash\n"):
                 subprocess.run(["bash", "-n", path], check=True)
+                subprocess.run(["shellcheck", "--severity=warning", path], check=True)
             elif source.startswith("#!/usr/bin/env python3\n"):
                 ast.parse(source, filename=str(path))
+                subprocess.run(["pyflakes", path], check=True)
 
     for path in (ROOT / "dot_zprofile", ROOT / "dot_zshrc", *sorted((CONFIG / "zsh").glob("*.zsh"))):
         subprocess.run(["zsh", "-n", path], check=True)
@@ -176,9 +178,39 @@ def check_session_shutdown_coverage():
         raise SystemExit("The proxy check must use an endpoint blocked without the proxy.")
     if "Workspace is ready." not in startup or "notify_workspace warning " not in startup:
         raise SystemExit("Startup must report readiness and failures with notifications.")
-    proxy_failure = startup.split("if wait_for_proxy; then", 1)[1].split("\nfi", 1)[0]
-    if "notify_workspace" not in proxy_failure or "launch Firefox" not in proxy_failure:
+    proxy_failure = startup.split("if ! wait_for_proxy; then", 1)[1].split("\nfi", 1)[0]
+    after_proxy = startup.split("\nfi\n", 1)[1] if "\nfi\n" in startup else ""
+    if "notify_workspace" not in proxy_failure or "launch Firefox" not in after_proxy:
         raise SystemExit("A proxy failure must warn and still launch Firefox.")
+
+
+def check_media_cache_paths():
+    watch = (BIN / "executable_media-track-watch").read_text()
+    control = (BIN / "executable_media-control").read_text()
+    mute = (BIN / "executable_app-audio-mute").read_text()
+    # Covers live as track-<digest>.png under media-cover (media-control
+    # writes, media-track-watch checks), keyed by sha256(player + NUL +
+    # identity) truncated to 16 hex chars. Last-track files live in
+    # media-last-track (watch writes, app-audio-mute and media-control
+    # read), keyed by sha256(player) truncated the same way.
+    expectations = [
+        ("watch cover dir", watch, "media-cover"),
+        ("control cover dir", control, "media-cover"),
+        ("watch cover name", watch, "track-{digest}.png"),
+        ("control cover name", control, "track-%s.png"),
+        ("watch cover digest", watch, "{player}\\0{identity}"),
+        ("control cover digest", control, "%s\\0%s"),
+        ("watch digest truncate", watch, "[:16]"),
+        ("control digest truncate", control, "cut -c1-16"),
+        ("mute digest truncate", mute, "[:16]"),
+        ("watch last-track dir", watch, "media-last-track"),
+        ("mute last-track dir", mute, "media-last-track"),
+    ]
+    for label, text, needle in expectations:
+        if needle not in text:
+            raise SystemExit(
+                f"Media cache path convention broken ({label}): {needle!r} missing."
+            )
 
 
 def check_desktop():
@@ -334,7 +366,7 @@ def check_opencode():
 
 
 def main():
-    required = ("bash", "zsh", "luajit", "sway", "systemd-analyze", "bun", "jq")
+    required = ("bash", "zsh", "luajit", "sway", "systemd-analyze", "bun", "jq", "shellcheck", "pyflakes")
     missing = [name for name in required if not shutil.which(name)]
     if missing:
         raise SystemExit("Missing validation tools: " + ", ".join(missing))
@@ -348,6 +380,7 @@ def main():
     check_shutdown()
     check_startup_timeout()
     check_session_shutdown_coverage()
+    check_media_cache_paths()
     check_opencode()
     print("Passed: script syntax, Sway/Waybar and OpenCode integration, Starship TOML, and systemd configuration.")
 
