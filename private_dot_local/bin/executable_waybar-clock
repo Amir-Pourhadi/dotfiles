@@ -88,6 +88,13 @@ def shamsi_date(now):
     return date_text.translate(PERSIAN_DIGITS)
 
 
+def sleep_to_boundary():
+    # Wake just past the next second boundary: output is keyed by second,
+    # so polling faster only re-reads the mode file without emitting.
+    now = time.time()
+    time.sleep(max(0.02, 1.02 - (now % 1)))
+
+
 def show_clock():
     locale.setlocale(locale.LC_TIME, "C")
     state_path = runtime_state_path()
@@ -102,7 +109,7 @@ def show_clock():
         second = int(time.time())
         tick = (mode, second)
         if tick == previous_tick:
-            time.sleep(0.1)
+            sleep_to_boundary()
             continue
         previous_tick = tick
         now = datetime.datetime.fromtimestamp(second)
@@ -123,7 +130,7 @@ def show_clock():
         if output != previous_output:
             print(json.dumps(output, ensure_ascii=False), flush=True)
             previous_output = output
-        time.sleep(0.1)
+        sleep_to_boundary()
 
 
 def main():

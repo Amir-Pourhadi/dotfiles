@@ -16,7 +16,7 @@
 #   GAME_WS_FULLSCREEN  yes or no                (default yes)
 #   GAME_WS_DEBUG       0 info, 1 debug, 2 trace (default 1)
 
-set -uo pipefailo pipefail
+set -uo pipefail
 
 # ----- Settings -----
 WS="${GAME_WS_NAME:-8: Scratch}"

@@ -15,7 +15,7 @@
 #   APP_LAYOUT_DEFAULT  layout index for unknown apps   (default 0)
 #   APP_LAYOUT_DEBUG    0 quiet, 1 log every decision   (default 0)
 
-set -uo pipefailo pipefail
+set -uo pipefail
 
 DEFAULT_INDEX="${APP_LAYOUT_DEFAULT:-0}"
 DEBUG="${APP_LAYOUT_DEBUG:-0}"

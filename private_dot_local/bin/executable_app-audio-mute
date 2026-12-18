@@ -18,11 +18,11 @@ WARNING_ICON = ICON_DIR / "warning.svg"
 
 def audio_apps():
     streams = json.loads(subprocess.check_output(
-        ["pactl", "--format=json", "list", "sink-inputs"], text=True,
+        ["pactl", "--format=json", "list", "sink-inputs"], text=True, timeout=5,
     ))
     apps = {}
     for stream in streams:
-        props = stream["properties"]
+        props = stream.get("properties") or {}
         app_id = props.get("application.id")
         name = (
             props.get("application.name")
@@ -34,7 +34,7 @@ def audio_apps():
         if name:
             key = app_id or name
         else:
-            key = stream["index"]
+            key = stream.get("index")
             name = props.get("media.name") or f"Audio stream {key}"
         label = " ".join(name.splitlines())
         apps.setdefault(key, (label, []))[1].append(stream)
@@ -106,7 +106,7 @@ def main():
     rows = []
     for key in keys:
         name, streams = apps[key]
-        muted = all(stream["mute"] for stream in streams)
+        muted = all(stream.get("mute", False) for stream in streams)
         icon = ICON_DIR / ("speaker-muted.svg" if muted else "speaker.svg")
         track = tracks.get(name.casefold())
         label = f"{name}  ·  {track}" if track else name
@@ -122,7 +122,7 @@ def main():
 
     key = keys[int(index)]
     name, previous_streams = apps[key]
-    mute = not all(stream["mute"] for stream in previous_streams)
+    mute = not all(stream.get("mute", False) for stream in previous_streams)
 
     # Resolve the app's current streams, then toggle from the mute state shown
     # in the picker.
@@ -133,10 +133,10 @@ def main():
 
     failed = False
     for stream in current_app[1]:
-        if stream["mute"] == mute:
+        if stream.get("mute", False) == mute:
             continue
         result = subprocess.run(
-            ["pactl", "set-sink-input-mute", str(stream["index"]), "1" if mute else "0"],
+            ["pactl", "set-sink-input-mute", str(stream.get("index")), "1" if mute else "0"],
             check=False,
         )
         if result.returncode:
@@ -152,7 +152,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, KeyError) as error:
         print(f"app-audio-mute: {error}", file=sys.stderr)
         notify("App audio control failed")
         raise SystemExit(1)

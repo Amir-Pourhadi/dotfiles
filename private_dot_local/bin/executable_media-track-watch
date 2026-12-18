@@ -2,7 +2,9 @@
 
 import hashlib
 import os
+import queue
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -11,8 +13,8 @@ CONTROL = Path(os.environ.get("MEDIA_CONTROL") or Path.home() / ".local/bin/medi
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 LAST_TRACK_DIR = RUNTIME / "media-last-track"
 COVER_DIR = RUNTIME / "media-cover"
-POLL_SECONDS = 1.5
 CACHE_RETRY_SECONDS = 5
+BACKSTOP_SCAN_SECONDS = 30
 
 
 def output(*command):
@@ -64,8 +66,7 @@ def main():
     pending = {}
     cache_retry_at = {}
 
-    while True:
-        time.sleep(POLL_SECONDS)
+    def reap_pending():
         for player, job in list(pending.items()):
             status = job.poll()
             if status is not None:
@@ -73,6 +74,7 @@ def main():
                 if status:
                     print(f"Track notification failed: {player} (exit {status})", flush=True)
 
+    def scan():
         # A player waiting for cover art should not block other players.
         for player in players():
             if player in pending:
@@ -101,6 +103,47 @@ def main():
             pending[player] = subprocess.Popen(
                 [str(CONTROL), "track-changed", player, identity],
             )
+
+    # playerctl --follow emits one line per metadata change, including an
+    # initial line for every player that already exists. Any event triggers
+    # a full scan; scans are user-paced (track changes), so the per-player
+    # queries stay cheap. A slow backstop scan covers players that appear
+    # without a metadata change.
+    events = queue.Queue()
+
+    def follow_events():
+        while True:
+            try:
+                proc = subprocess.Popen(
+                    ["playerctl", "--follow", "metadata", "--format", "{{playerName}}"],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
+                )
+            except OSError as error:
+                print(f"Could not start playerctl --follow: {error}", flush=True)
+                time.sleep(5)
+                continue
+            for line in proc.stdout:
+                events.put(line)
+            proc.wait()
+            print("playerctl --follow exited; restarting", flush=True)
+            time.sleep(1)
+
+    threading.Thread(target=follow_events, daemon=True).start()
+    last_scan = time.monotonic()
+    while True:
+        try:
+            events.get(timeout=1)
+        except queue.Empty:
+            pass
+        else:
+            while not events.empty():
+                events.get_nowait()
+            scan()
+            last_scan = time.monotonic()
+        reap_pending()
+        if time.monotonic() - last_scan >= BACKSTOP_SCAN_SECONDS:
+            scan()
+            last_scan = time.monotonic()
 
 
 if __name__ == "__main__":

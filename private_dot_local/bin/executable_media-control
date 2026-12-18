@@ -90,7 +90,7 @@ remaining_time() {
 # because players can reuse the same file path for different covers.
 resolve_cover() (
   local url=$1 deadline=$2 source path key wait
-  local download= temp=
+  local download='' temp=''
   [[ -x $circle_bin ]] || return 1
   mkdir -p "$cover_dir" || return 1
   trap 'if [[ -n $download ]]; then rm -f -- "$download"; fi
@@ -170,7 +170,7 @@ rank() {
 }
 
 prefer() {
-  local candidate best= best_rank=99 current
+  local candidate best='' best_rank=99 current
   for candidate in "$@"; do
     current=$(rank "$candidate")
     if (( current < best_rank )); then
@@ -268,7 +268,7 @@ pick_player() {
 show_info() {
   local player=$1 mode=$2 reference=${3:-}
   local metadata new_title new_artist new_album url candidate wait body
-  local title= artist= album= identity= cached= art=
+  local title='' artist='' album='' identity='' cached='' art=''
   local deadline=$(( ${EPOCHREALTIME/./} + 2000000 ))
 
   # Read the track and art URL together so artwork is only saved for the

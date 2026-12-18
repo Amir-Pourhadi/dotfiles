@@ -188,6 +188,7 @@ def find_device(name_suffix):
         continue  # device disappeared between listing and opening it
       if dev.name.endswith(name_suffix):
         return dev
+      dev.close()
 
     if not already_logged:
       log.info("waiting for a device ending with %r...", name_suffix)
@@ -221,16 +222,24 @@ def apply_deadzone(n):
 
 def switch_workspace(name):
   log.info("swaymsg workspace %s", name)
-  result = subprocess.run(
-    ["swaymsg", "workspace", name], capture_output=True, text=True
-  )
+  try:
+    result = subprocess.run(
+      ["swaymsg", "workspace", name], capture_output=True, text=True, timeout=3
+    )
+  except (OSError, subprocess.TimeoutExpired) as error:
+    log.warning("swaymsg failed (%s): %s", name, error)
+    return
   if result.returncode != 0:
     log.warning("swaymsg failed (%s): %s", result.returncode, result.stderr.strip())
 
 
 def send_key(letter):
   log.info("wtype %s", letter)
-  result = subprocess.run(["wtype", letter], capture_output=True, text=True)
+  try:
+    result = subprocess.run(["wtype", letter], capture_output=True, text=True, timeout=3)
+  except (OSError, subprocess.TimeoutExpired) as error:
+    log.warning("wtype failed (%s): %s", letter, error)
+    return
   if result.returncode != 0:
     log.warning("wtype failed (%s): %s", result.returncode, result.stderr.strip())
 
@@ -254,20 +263,27 @@ def run_forever(body):
 # virtual mouse for cursor/scroll/click, and a tiny virtual gamepad whose
 # only job is to mirror Share/Options when the touchpad is clicked.
 
-mouse = UInput(
-  {
-    ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL],
-    ecodes.EV_KEY: [ecodes.BTN_LEFT, ecodes.BTN_RIGHT],
-  },
-  name="ps4-controller-mouse",
-)
+# Created in main(), not at import time, so importing this module (or
+# failing early with a clear log line) never requires /dev/uinput access.
+mouse = None
+gamepad_buttons = None
 
-gamepad_buttons = UInput(
-  {
-    ecodes.EV_KEY: [ecodes.BTN_SELECT, ecodes.BTN_START],
-  },
-  name="ps4-controller-touchpad-buttons",
-)
+
+def create_virtual_devices():
+  global mouse, gamepad_buttons
+  mouse = UInput(
+    {
+      ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL],
+      ecodes.EV_KEY: [ecodes.BTN_LEFT, ecodes.BTN_RIGHT],
+    },
+    name="ps4-controller-mouse",
+  )
+  gamepad_buttons = UInput(
+    {
+      ecodes.EV_KEY: [ecodes.BTN_SELECT, ecodes.BTN_START],
+    },
+    name="ps4-controller-touchpad-buttons",
+  )
 
 
 def tap(device, code):
@@ -623,6 +639,12 @@ if __name__ == "__main__":
   log.info("  workspaces        : L2=%r  R2=%r", WORKSPACE_WEB, WORKSPACE_SCRATCH)
   log.info("  scroll amount     : %s lines per tap", SCROLL_LINES)
   log.info("  mouse speed       : %s px/tick @ %.0fHz", MOUSE_MAX_SPEED, 1 / TICK)
+
+  try:
+    create_virtual_devices()
+  except OSError as error:
+    log.error("could not create virtual devices: %s", error)
+    sys.exit(1)
 
   threads = [
     threading.Thread(target=run_forever, args=(controller_body,), name="controller", daemon=True),

@@ -15,8 +15,8 @@ sink_volume() {
 }
 
 case ${1:-} in
-  up) step=5; icon=volume-up ;;
-  down) step=-5; icon=volume-down ;;
+  up) step=5; icon="volume-up" ;;
+  down) step=-5; icon="volume-down" ;;
   mute) step=0; icon=speaker ;;
   *) printf 'Usage: %s up|down|mute\n' "${0##*/}" >&2; exit 2 ;;
 esac
