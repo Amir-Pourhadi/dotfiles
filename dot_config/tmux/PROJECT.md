@@ -59,7 +59,7 @@ Prefix: `M-Space`
 | Binding                 | Action               |
 | ----------------------- | -------------------- |
 | `Prefix + h/j/k/l`      | Navigate panes       |
-| `Ctrl + h/j/k/l`        | Navigate panes (forwards to vim; `Ctrl+j/k` also to opencode) |
+| `Ctrl + h/j/k/l`        | Navigate panes (forwards to vim) |
 | `Alt + Arrow`           | Resize panes         |
 | `Prefix + vertical bar` | Horizontal split     |
 | `Prefix + -`            | Vertical split       |
