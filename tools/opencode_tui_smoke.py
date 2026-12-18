@@ -2,7 +2,7 @@
 """Optional tmux integration smoke tests for the vim-prompt plugin.
 
 Runs an isolated OpenCode 2.5.1 TUI (fixture model server, temp HOME) and
-drives it with tmux. Usage: python3 tools/opencode_tui_smoke.py [guide|safety|
+drives it with tmux. Usage: python3 tools/opencode_tui_smoke.py [guide|safety|shell|recall|
 toast|split|split-slash|metadata|queue|pane|tabs|reject-first|baseline]
 With no argument it runs the full default scenario. Not run by tools/check.py.
 """
@@ -63,8 +63,7 @@ plugin.mkdir(parents=True)
 if "baseline" not in sys.argv:
     shutil.copytree(ROOT / "dot_config/opencode/plugins/vim-prompt", plugin, dirs_exist_ok=True)
     shutil.copytree(ROOT / "dot_config/opencode/plugins/mocha-dialog-dimming", config / "plugins/mocha-dialog-dimming")
-    if "guide" in sys.argv:
-        shutil.copytree(ROOT / "dot_config/opencode/plugins/vim-dialog", config / "plugins/vim-dialog")
+    shutil.copytree(ROOT / "dot_config/opencode/plugins/vim-dialog", config / "plugins/vim-dialog")
 shutil.copytree(ROOT / "dot_config/opencode/themes", config / "themes")
 cli = json.loads((ROOT / "dot_config/opencode/private_cli.json").read_text())
 cli["attention"]["sound"] = False
@@ -77,7 +76,7 @@ cli["attention"]["sound"] = False
             "name": "Fixture",
             "package": "@opencode/ai/providers/openai-compatible",
             "settings": {"baseURL": f"http://127.0.0.1:{server.server_port}/v1", "apiKey": "fixture"},
-            "models": {"fixture": {"name": "Fixture", "limit": {"context": 8192, "output": 1024}}},
+            "models": {"fixture": {"name": "Fixture", "limit": {"context": 8192, "output": 1024}, "variants": [{"id": "low", "settings": {"reasoningEffort": "low"}}, {"id": "high", "settings": {"reasoningEffort": "high"}}]}},
         },
     },
 }))
@@ -153,6 +152,33 @@ try:
         wait("Down at newest entry keeps recalled prompt", lambda s: "fixture recall me" in s and composer in s)
         print("Normal-mode Up recalled the previous prompt into Insert.")
         sys.exit(0)
+    if "shell" in sys.argv:
+        tmux("send-keys", "-l", "!")
+        wait("! enters shell mode", lambda s: "Shell" in s and "Run a command" in s)
+        tmux("send-keys", "-l", "echo fixture-shell-out")
+        tmux("send-keys", "Enter")
+        wait("shell command output", lambda s: "fixture-shell-out" in s)
+        print("Normal-mode ! entered shell mode and ran the command.")
+        sys.exit(0)
+    if "variant" in sys.argv:
+        tmux("send-keys", "i")
+        wait("insert for variant session", lambda s: composer in s)
+        tmux("send-keys", "-l", "fixture first send")
+        tmux("send-keys", "Enter")
+        wait("variant session created", lambda s: "Fixture response." in s and composer not in s)
+        tmux("send-keys", "M")
+        wait("variant picker opens", lambda s: "Select variant" in s)
+        time.sleep(.3)
+        tmux("send-keys", "-l", "j")
+        wait("j moves variant selection", lambda s:
+             any("┃" in line and "low" in line for line in s.splitlines()))
+        tmux("send-keys", "-l", "k")
+        wait("k moves variant selection back", lambda s:
+             any("┃" in line and "Default" in line for line in s.splitlines()))
+        tmux("send-keys", "q")
+        wait("q closes variant picker", lambda s: "Select variant" not in s)
+        print("Variant picker: j/k move without a search input, q closes.")
+        sys.exit(0)
     if "safety" in sys.argv:
         tmux("send-keys", "q")
         wait("q explains empty queue", lambda s: "No queued messages." in s)
@@ -162,14 +188,16 @@ try:
         tmux("send-keys", "-l", "fixture stash source")
         wait("stash source draft", lambda s: "fixture stash source" in s and composer in s)
         tmux("send-keys", "Escape")
-        wait("normal shows Cmd stash source", lambda s: "Cmd" in s and "fixture stash source" in s and composer not in s)
+        time.sleep(.3)
+        wait("normal shows stash source draft", lambda s: "fixture stash source" in s and "~/project" in s)
         tmux("send-keys", "s")
         tmux("send-keys", "i")
         wait("insert for current draft", lambda s: composer in s and "fixture stash source" not in s)
         tmux("send-keys", "-l", "fixture current draft")
         wait("current draft", lambda s: "fixture current draft" in s and composer in s)
         tmux("send-keys", "Escape")
-        wait("normal shows Cmd current draft", lambda s: "Cmd" in s and "fixture current draft" in s and composer not in s)
+        time.sleep(.3)
+        wait("normal shows current draft", lambda s: "fixture current draft" in s and "~/project" in s)
         tmux("send-keys", "p")
         wait("stash pop asks before replacing", lambda s: "Replace current draft?" in s)
         tmux("send-keys", "Left")
@@ -178,7 +206,8 @@ try:
         tmux("send-keys", "i")
         wait("cancel keeps current draft", lambda s: "fixture current draft" in s and composer in s)
         tmux("send-keys", "Escape")
-        wait("normal before confirmed pop", lambda s: "Cmd" in s and "fixture current draft" in s)
+        time.sleep(.3)
+        wait("normal before confirmed pop", lambda s: "fixture current draft" in s)
         tmux("send-keys", "p")
         wait("stash pop asks again", lambda s: "Replace current draft?" in s)
         tmux("send-keys", "Enter")
@@ -198,7 +227,8 @@ try:
         tmux("send-keys", "-l", " please review")
         wait("mention draft", lambda s: "please review" in s and composer in s)
         tmux("send-keys", "Escape")
-        wait("Cmd shows mention draft", lambda s: "Cmd" in s and "@fixture.txt" in s and composer not in s)
+        time.sleep(.3)
+        wait("normal shows mention draft", lambda s: "@fixture.txt" in s and "~/project" in s)
         tmux("send-keys", "e")
         for _ in range(90):
             panes = tmux("list-panes", "-F", "#{pane_id} #{pane_current_command}").splitlines()
@@ -212,7 +242,7 @@ try:
         tmux("send-keys", "-t", second, "A")
         tmux("send-keys", "-t", second, "-l", " edited")
         tmux("send-keys", "-t", second, "Escape")
-        time.sleep(.1)
+        time.sleep(.6)
         tmux("send-keys", "-t", second, ":wq", "Enter")
         wait("tracked draft imported in insert", lambda s:
              "@fixture.txt" in s and "please review edited" in s and composer in s)
@@ -224,11 +254,13 @@ try:
         tmux("send-keys", "-l", "fixture split draft")
         wait("draft", lambda s: "fixture split draft" in s)
         tmux("send-keys", "Escape")
-        wait("normal shows Cmd draft", lambda s: "Cmd" in s and "fixture split draft" in s and composer not in s)
+        time.sleep(.3)
+        wait("normal shows split draft", lambda s: "fixture split draft" in s and "~/project" in s)
         tmux("send-keys", "s")
         tmux("send-keys", "i")
         wait("s works in normal", lambda s: composer in s and "fixture split draft" not in s)
         tmux("send-keys", "Escape")
+        time.sleep(.3)
         wait("normal before restore", lambda s: composer not in s)
         tmux("send-keys", "p")
         if "split-slash" in sys.argv:
@@ -292,21 +324,26 @@ try:
     tmux("send-keys", "-l", "draft-text-for-vim-test")
     wait("draft", lambda s: "draft-text-for-vim-test" in s)
     tmux("send-keys", "Escape")
-    wait("escape shows Cmd draft with footer", lambda s:
-         "Cmd" in s and "draft-text-for-vim-test" in s and composer not in s and "~/project" in s)
+    time.sleep(.3)
+    wait("escape shows draft with footer", lambda s:
+         "draft-text-for-vim-test" in s and composer in s and "~/project" in s)
     tmux("send-keys", "Enter")
     tmux("send-keys", "i")
+    time.sleep(.3)
     wait("normal enter preserves draft", lambda s: "draft-text-for-vim-test" in s and composer in s)
     tmux("send-keys", "C-u")
     wait("clear draft", lambda s: "draft-text-for-vim-test" not in s and composer in s)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("normal after editing", lambda s: composer not in s)
     tmux("send-keys", "/")
     wait("slash completion", lambda s: "/agents" in s and composer in s)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("dismiss completion first", lambda s: "/agents" not in s and composer in s)
     tmux("send-keys", "Escape")
-    wait("escape from insert", lambda s: composer not in s)
+    time.sleep(.3)
+    wait("escape from insert keeps slash draft", lambda s: "~/project" in s)
     tmux("send-keys", "i", "C-u")
     tmux("send-keys", "-l", "fixture first send")
     wait("draft before first send", lambda s: "fixture first send" in s and composer in s)
@@ -327,6 +364,7 @@ try:
     visible = wait("insert at transcript bottom", lambda s: composer in s and "Transcript line 40" in s)
     assert hidden.count("Transcript line ") > visible.count("Transcript line "), (hidden, visible)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("normal after viewport check", lambda s: composer not in s)
     if "toast" in sys.argv:
         tmux("send-keys", "q")
@@ -343,6 +381,7 @@ try:
     tmux("send-keys", "t")
     wait("t opens timeline", lambda s: "Search timeline" in s)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("timeline closes", lambda s: "Search timeline" not in s)
     tmux("send-keys", "Space")
     guide = wait("space opens the centered guide", lambda s:
@@ -355,12 +394,12 @@ try:
         tmux("send-keys", "Space")
         wait("Space opens again", lambda s: "Shortcuts" in s)
         tmux("send-keys", "/")
-        tmux("send-keys", "-l", "t")
-        wait("exact t ranks first", lambda s:
+        tmux("send-keys", "-l", "/t")
+        wait("/t ranks timeline first", lambda s:
              any("┃" in line and "Open timeline" in line for line in s.splitlines()))
         tmux("send-keys", "C-u")
-        tmux("send-keys", "-l", "Ctrl+j")
-        wait("chord search", lambda s:
+        tmux("send-keys", "-l", "/j")
+        wait("/j ranks scroll first", lambda s:
              any("┃" in line and "Scroll down one line" in line for line in s.splitlines()))
         tmux("send-keys", "C-u")
         tmux("send-keys", "-l", "open")
@@ -368,14 +407,16 @@ try:
         tmux("send-keys", "-l", "timeline")
         wait("Space types into focused search", lambda s: "open timeline" in s and "Shortcuts" in s)
         tmux("send-keys", "Escape")
+        time.sleep(.3)
         time.sleep(.15)
         tmux("send-keys", "Space")
         wait("Space closes after leaving search", lambda s: "Shortcuts" not in s)
-        print("Exact key and chord matches rank first; Space toggles browsing and types while searching.")
+        print("Slash keybind search ranks timeline/scroll first; Space toggles browsing and types while searching.")
         sys.exit(0)
     tmux("send-keys", "-l", "Focus terminal")
     wait("closed terminal is not offered", lambda s: "No matches" in s or s.count("Focus terminal") == 1)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("guide closes", lambda s: "Shortcuts" not in s)
     if "tabs" in sys.argv:
         tmux("send-keys", "n")
@@ -400,10 +441,11 @@ try:
         tmux("send-keys", "-l", "echo fixture-pane")
         tmux("send-keys", "Enter")
         wait("T focuses terminal", lambda s: s.count("fixture-pane") >= 2)
-        tmux("send-keys", "BTab")
+        tmux("send-keys", "M-Bspace")
+        wait("Alt+Backspace closes focused terminal", lambda s: "bash-" not in s)
         tmux("send-keys", "Space")
-        wait("Shift+Tab returned to the conversation", lambda s: "Find a shortcut" in s)
-        print("Backtick opened the terminal, T focused it, and Shift+Tab returned to Normal mode.")
+        wait("guide opens after terminal close", lambda s: "Find a shortcut" in s)
+        print("Backtick opened the terminal, T focused it, and Alt+Backspace closed it.")
         sys.exit(0)
     if "queue" in sys.argv:
         tmux("send-keys", "i")
@@ -426,6 +468,7 @@ try:
     wait("palette stays centered", lambda s:
         any(0 <= line.find("Search") < 42 for line in s.splitlines()) and composer not in s)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("palette returns to normal", lambda s: "Search" not in s and composer not in s)
     tmux("send-keys", "i")
     tmux("send-keys", "-l", "fixture deliberate rejection")
@@ -434,11 +477,13 @@ try:
     wait("rejected send stays in insert", lambda s: "Rejected by fixture" in log.read_text() and
          "fixture deliberate rejection" in s and composer in s)
     tmux("send-keys", "Escape")
-    wait("normal after failed send", lambda s: composer not in s)
+    time.sleep(.3)
+    wait("normal after failed send", lambda s: "fixture deliberate rejection" in s and "~/project" in s)
     tmux("send-keys", "s")
     tmux("send-keys", "i")
     wait("normal stash clears prompt", lambda s: "fixture deliberate rejection" not in s and composer in s)
     tmux("send-keys", "Escape")
+    time.sleep(.3)
     wait("normal before stash pop", lambda s: composer not in s)
     tmux("send-keys", "p")
     tmux("send-keys", "i")

@@ -36,10 +36,11 @@ stays text there so file names remain filterable.
 ### Prompt Modes
 
 The home and session prompts start in Normal mode. With an empty draft the
-composer and footer are hidden, leaving more room for the transcript; with a
-draft they stay visible with a red rail and a `Cmd` label in place of the
-agent name. Press `i` to show the composer and edit the draft, or `/` or `@`
-to start command or reference completion. Insert mode uses the native Build
+composer box is hidden (the footer stays), leaving more room for the
+transcript; with a draft the box stays visible with a red rail and red agent
+label. Press `i` to show the composer and edit the draft, `/` or `@` to start
+command or reference completion, or `!` to enter shell mode. Insert mode uses
+the native Build
 and Plan colors. `Alt+q` queues a draft in Insert mode; `Alt+Enter` also
 works when the terminal reports it as a distinct chord.
 `Esc` dismisses autocomplete first, then returns to Normal without clearing
@@ -49,7 +50,7 @@ tabs always returns to Normal mode.
 
 | Normal Keys | Action |
 |---|---|
-| `j` / `k` or `Ctrl+j` / `Ctrl+k` | Scroll down / up one line |
+| `j` / `k` | Scroll down / up one line |
 | `↑` / `↓` | Recall the previous / next prompt into the composer |
 | `[` / `]` | Jump to the previous / next message |
 | `Ctrl+u` / `Ctrl+d` | Scroll up / down half a page |
@@ -63,8 +64,10 @@ tabs always returns to Normal mode.
 | `Space`, `c` / `:` / `Ctrl+p` | Show grouped shortcuts / search commands |
 
 The full key map is in `plugins/vim-prompt/shortcuts.ts`. A focused terminal
-keeps bare `Tab` for shell completion; use `Shift+Tab` or `Alt+Left` to return.
-Search Shortcuts by action or key; exact key matches come first. `Space` closes
+keeps bare `Tab` for shell completion; use `Shift+Tab` or `Alt+Left` to return,
+or `Alt+Backspace` to close the terminal pane.
+Search Shortcuts by action, or prefix with `/` (for example `/t`, `/gg`)
+to search keybinds. `Space` closes
 the guide while browsing and inserts a space while its search field is focused.
 Pressing `p` asks before replacing an existing draft. Unavailable shortcuts
 show a short message, such as “No queued messages.”
@@ -89,10 +92,11 @@ their own bindings. To disable prompt modes, add `"-vim.prompt"` to the
 
 Select-style dialogs (models, sessions, command palette) open in a vim
 normal mode provided by `plugins/vim-dialog/tui.ts`: `j`/`k` move,
-`h`/`l` page, `Ctrl+d`/`Ctrl+u` half-page, `gg`/`G` jump to the first/last item,
+`h`/`l` page, `gg`/`G` jump to the first/last item,
 `q` closes, and Enter submits. Press `/` or `i` to focus the search input and
 type, and `Esc` to return to normal mode. The plugin only activates for
-dialogs with a search input and a scrollable list, and depends on the
+dialogs with a scrollable list (search input optional, e.g. the variant
+picker), and depends on the
 OpenCode 2.5.1 dialog layer like the other plugins. To disable it, add
 `"-vim.dialog"` to the `plugins` list in `cli.json`.
 

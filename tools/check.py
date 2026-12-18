@@ -324,7 +324,7 @@ def check_opencode():
     # editor parsing, tab history, admission tracking). The tmux TUI smoke
     # scenarios live in tools/opencode_tui_smoke.py and are not run here.
     vim_prompt_tests = r"""
-      const { shortcuts, searchShortcuts, formatKey, unavailableShortcut } =
+      const { shortcuts, shortcutSearchText, formatKey, unavailableShortcut } =
         await import("./dot_config/opencode/plugins/vim-prompt/shortcuts.ts");
       const { parseEditorCommand } = await import("./dot_config/opencode/plugins/vim-prompt/editor.ts");
       const { AdmissionTracker } = await import("./dot_config/opencode/plugins/vim-prompt/admissions.ts");
@@ -340,10 +340,9 @@ def check_opencode():
         assert(binds.includes(`shift+${letter}`), `missing Normal bind Shift+${letter}`);
       }
       assert(shortcuts.find((s) => s.command === "session.first")?.bind === "gg", "first message must be gg");
-      assert(searchShortcuts("t", shortcuts)[0]?.command === "session.timeline", "exact t search");
-      assert(searchShortcuts("T", shortcuts)[0]?.command === "terminal-focus", "exact T search");
-      assert(searchShortcuts("ctrl+j", shortcuts)[0]?.command === "session.line.down", "chord search");
-      assert(searchShortcuts("open timeline", shortcuts)[0]?.command === "session.timeline", "word search");
+      assert(shortcutSearchText("t") === "/t", "slash search text for t");
+      assert(shortcutSearchText("shift+t").includes("/T"), "slash search text for Shift+T");
+      assert(shortcutSearchText("ctrl+j").includes("/ctrl+j"), "slash search text for chords");
       assert(formatKey("shift+t") === "T" && formatKey("ctrl+j") === "Ctrl+J", "formatKey");
       assert(unavailableShortcut("session.queued_prompts").includes("No queued"), "queue message");
       assert(unavailableShortcut("terminal-focus").includes("No terminal"), "terminal message");
@@ -354,8 +353,8 @@ def check_opencode():
       let threw = false;
       try { parseEditorCommand('"unterminated'); } catch { threw = true; }
       assert(threw, "unclosed quote must throw");
-      assert(searchShortcuts("H", shortcuts)[0]?.command === "first-tab", "exact H search");
-      assert(searchShortcuts("L", shortcuts)[0]?.command === "last-tab", "exact L search");
+      assert(shortcutSearchText("shift+h") === "/shift+h /H", "slash search text for H");
+      assert(shortcutSearchText("shift+l") === "/shift+l /L", "slash search text for L");
       const tracker = new AdmissionTracker();
       tracker.observe("s", [], false, {});
       tracker.observe("s", [{ id: "1", type: "user" }], true, {});

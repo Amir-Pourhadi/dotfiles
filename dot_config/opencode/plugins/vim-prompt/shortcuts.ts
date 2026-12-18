@@ -5,6 +5,7 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
     ["i", "Enter Insert mode", "insert"],
     ["/", "Enter Insert mode and type /", "slash"],
     ["@", "Enter Insert mode and type @", "reference"],
+    ["!", "Enter shell mode", "shell"],
     ["e", "Edit draft", "prompt.editor"],
     ["shift+p", "Enter Insert mode and paste", "prompt.paste"],
     ["shift+i", "View draft attachments", "prompt.images.view"],
@@ -18,8 +19,8 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
   ["Transcript", [
     ["t", "Open timeline", "session.timeline"],
     ["f", "Find in transcript", "session.find"],
-    ["j,ctrl+j", "Scroll down one line", "session.line.down"],
-    ["k,ctrl+k", "Scroll up one line", "session.line.up"],
+    ["j", "Scroll down one line", "session.line.down"],
+    ["k", "Scroll up one line", "session.line.up"],
     ["[", "Jump to previous message", "session.message.previous"],
     ["]", "Jump to next message", "session.message.next"],
     ["shift+j", "Jump to next user message", "session.message.user.next"],
@@ -104,38 +105,15 @@ export function unavailableShortcut(command: string) {
 }
 
 export function formatKey(key: string) {
-  if (key.length === 1) return key
+  if (key.length === 1 || key === "gg") return key
   const letter = /^shift\+([a-z])$/.exec(key)?.[1]
   return letter ? letter.toUpperCase() : key.split("+").map((part) => part[0].toUpperCase() + part.slice(1)).join("+")
 }
 
-export function searchShortcuts<T extends { bind: string; title: string; category: string }>(
-  query: string,
-  options: readonly T[],
-) {
-  const text = query.trim()
-  if (!text) return [...options]
-
-  const keyQuery = text.replace(/\s*\+\s*/g, "+")
-  const words = text.toLowerCase().split(/\s+/)
-  const exact: T[] = []
-  const matches: T[] = []
-  for (const option of options) {
-    const keys = option.bind.split(",").flatMap((key) => [key, formatKey(key)])
-    // Keep case significant for single letters: t and T do different things.
-    const sameKey = (key: string) => keyQuery.length === 1
-      ? key === keyQuery
-      : key.toLowerCase() === keyQuery.toLowerCase()
-    if (keys.some(sameKey)) {
-      exact.push(option)
-      continue
-    }
-
-    const label = `${option.title} ${option.category}`.toLowerCase()
-    if (words.every((word) => label.includes(word)) ||
-        (keyQuery.length > 1 && keys.some((key) => key.toLowerCase().startsWith(keyQuery.toLowerCase())))) {
-      matches.push(option)
-    }
-  }
-  return [...exact, ...matches]
+/** Bind text for the guide's native search: a leading `/` searches keybinds instead of titles. */
+export function shortcutSearchText(bind: string) {
+  return bind.split(",").flatMap((key) => {
+    const formatted = formatKey(key)
+    return formatted === key ? [`/${key}`] : [`/${key}`, `/${formatted}`]
+  }).join(" ")
 }

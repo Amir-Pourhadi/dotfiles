@@ -8,11 +8,10 @@ import { createComputed, createRoot } from "solid-js"
 import { AdmissionTracker } from "./admissions"
 import { restoreDraft, snapshotDraft } from "./draft"
 import { editInSplit } from "./editor"
-import { formatKey, searchShortcuts, shortcuts, unavailableShortcut } from "./shortcuts"
+import { formatKey, shortcutSearchText, shortcuts, unavailableShortcut } from "./shortcuts"
 
 // The @opentui/core value imports must stay in this entry file: the host
 // resolves them here, but not from sibling plugin modules.
-const COMMAND_LABEL = "Cmd"
 
 type Prompt = { input: TextareaRenderable; rail: BoxRenderable; container: BoxRenderable }
 
@@ -48,12 +47,12 @@ function findAgentLabel(input: TextareaRenderable) {
   if (text instanceof TextNodeRenderable) return text
 }
 
-/** Owns composer visibility plus the red rail/`Cmd` label shown for a draft in Normal mode. */
+/** Owns composer visibility plus the red rail/label shown for a draft in Normal mode. */
 class ComposerView {
   private readonly hidden = new Set<Renderable>()
   private originalRailColor: RGBA | undefined
   private appliedRailColor: RGBA | undefined
-  private replacedLabel: { node: TextNodeRenderable; text: string; color: RGBA | undefined; applied: RGBA } | undefined
+  private coloredLabel: { node: TextNodeRenderable; color: RGBA | undefined; applied: RGBA } | undefined
 
   constructor(private readonly prompt: Prompt) {}
 
@@ -64,9 +63,18 @@ class ComposerView {
     this.hidden.clear()
   }
 
-  hide() {
-    // Collapse the box and footer without taking over the host's visibility
-    // on the container, which also hides the composer while Find is open.
+  /** Hide the composer box only; the footer row (last child) always stays. */
+  hideComposer() {
+    // Without taking over the host's visibility on the container, which also
+    // hides the composer while Find is open.
+    for (const node of this.prompt.container.getChildren().slice(0, -1)) {
+      if (!node.visible) continue
+      node.visible = false
+      this.hidden.add(node)
+    }
+  }
+
+  hideAll() {
     for (const node of this.prompt.container.getChildren()) {
       if (!node.visible) continue
       node.visible = false
@@ -93,20 +101,12 @@ class ComposerView {
     }
 
     const label = findAgentLabel(input)
-    if (!label || input.traits.status === "SHELL") return
-    const text = typeof label.children[0] === "string" ? label.children[0] : undefined
-    if (this.replacedLabel?.node !== label) {
+    if (!label) return
+    if (this.coloredLabel?.node !== label) {
       this.restoreLabel()
-      if (text && text !== COMMAND_LABEL) {
-        this.replacedLabel = { node: label, text, color: label.fg, applied: color }
-      }
-    } else if (text && text !== COMMAND_LABEL) {
-      // The agent changed underneath us; remember the new native label.
-      this.replacedLabel.text = text
+      this.coloredLabel = { node: label, color: label.fg, applied: color }
     }
-    if (this.replacedLabel?.node !== label) return
-    if (label.children[0] !== COMMAND_LABEL) label.replace(COMMAND_LABEL, 0)
-    this.replacedLabel.applied = color
+    this.coloredLabel.applied = color
     if (!label.fg?.equals(color)) label.fg = color
   }
 
@@ -121,18 +121,17 @@ class ComposerView {
   }
 
   private restoreLabel() {
-    const replaced = this.replacedLabel
-    this.replacedLabel = undefined
-    if (!replaced || replaced.node.isDestroyed) return
-    if (replaced.node.children[0] === COMMAND_LABEL) replaced.node.replace(replaced.text, 0)
-    if (replaced.node.fg?.equals(replaced.applied)) replaced.node.fg = replaced.color
+    const colored = this.coloredLabel
+    this.coloredLabel = undefined
+    if (!colored || colored.node.isDestroyed) return
+    if (colored.node.fg?.equals(colored.applied)) colored.node.fg = colored.color
   }
 }
 
 const GUIDE_TITLE = "Shortcuts"
 const GUIDE_BINDS = [
   "space", "semicolon", "backslash", "quote", "period", "comma", "equal", "lt", "gt",
-  "!", "#", "$", "%", "^", "&", "*", "(", ")", "_", "|", "~",
+  "#", "$", "%", "^", "&", "*", "(", ")", "_", "|", "~",
   "shift+leftbracket", "shift+rightbracket",
 ].join(",")
 
@@ -195,7 +194,7 @@ export default Plugin.define({
         if (active.input.focused) active.input.blur()
         active.input.focusable = false
         view.restoreAppearance()
-        view.hide()
+        view.hideAll()
         return
       }
       if (draftHasContent(active.input)) {
@@ -211,7 +210,7 @@ export default Plugin.define({
         if (active.input.focused) active.input.blur()
         active.input.focusable = false
         view.restoreAppearance()
-        view.hide()
+        view.hideComposer()
       }
     }
 
@@ -341,6 +340,7 @@ export default Plugin.define({
         case "insert":
         case "slash":
         case "reference":
+        case "shell":
         case "history-previous":
         case "history-next":
           return true
@@ -358,9 +358,18 @@ export default Plugin.define({
       return command === "prompt.paste" || available(command, snapshot)
     }
 
+    // Scroll/tab navigation skips the availability scan: these fire on key repeat.
+    const FAST = new Set([
+      "session.line.down", "session.line.up", "session.page.down", "session.page.up",
+      "session.message.next", "session.message.previous",
+      "session.message.user.next", "session.message.user.previous",
+      "session.first", "session.last",
+      "session.tab.next", "session.tab.previous", "session.tab.next_unread", "session.tab.previous_unread",
+    ])
+
     async function runShortcut(command: string): Promise<void> {
       if (!inNormal()) return
-      if (!canRun(command)) {
+      if (!FAST.has(command) && !command.startsWith("session.tab.select.") && !canRun(command)) {
         context.ui.toast.show({ message: unavailableShortcut(command), variant: "info", duration: 2500 })
         return
       }
@@ -368,6 +377,17 @@ export default Plugin.define({
         case "insert": return enterInsert()
         case "slash": return enterInsert("/")
         case "reference": return enterInsert("@")
+        case "shell": {
+          // The host binds "!" at offset 0 to enter shell mode without typing it.
+          enterInsert()
+          const shellInput = activePrompt()?.input
+          if (!shellInput) return
+          shellInput.gotoBufferHome()
+          renderer.keyInput.processParsedKey({
+            name: "!", sequence: "!", number: false, raw: "!", eventType: "press", source: "raw",
+          })
+          return
+        }
         case "prompt.paste":
           enterInsert()
           return context.keymap.dispatch(command)
@@ -416,16 +436,23 @@ export default Plugin.define({
         }
       }
       context.keymap.dispatch(command)
+      // The host refocuses the composer inside some commands (scroll calls
+      // dialog.clear()); blur synchronously so the cursor never flashes.
+      const active = activePrompt()
+      if (!insert && active) {
+        if (active.input.focused) active.input.blur()
+        active.input.focusable = false
+      }
     }
 
     async function showGuide(): Promise<void> {
       if (guideOpen) return
       const snapshot = commandSnapshot()
       const options = shortcuts.filter(({ command }) => canRun(command, snapshot)).map((shortcut) => ({
-        ...shortcut,
-        description: shortcut.category,
-        // The host uses searchFooter instead of footer for custom search.
-        searchFooter: shortcut.bind.split(",").map(formatKey).join(" / "),
+        title: shortcut.title,
+        category: shortcut.category,
+        footer: shortcut.bind.split(",").map(formatKey).join(" / "),
+        searchText: shortcutSearchText(shortcut.bind),
         value: shortcut.command,
       }))
       guideOpen = true
@@ -435,7 +462,6 @@ export default Plugin.define({
           title: GUIDE_TITLE,
           placeholder: "Find a shortcut",
           options,
-          search: (query) => searchShortcuts(query, options),
         })
         context.ui.dialog.set({ centered: true })
         command = await selection
@@ -466,9 +492,16 @@ export default Plugin.define({
     function returnFromTerminal(event: KeyEvent) {
       if (!(renderer.currentFocusedRenderable instanceof EmbeddedTerminalRenderable)) return
       const alt = event.meta || event.option
+      if (event.ctrl || event.super || event.hyper) return
+      if (alt && event.name === "backspace" && !event.shift && available("terminal.close")) {
+        event.preventDefault()
+        event.stopPropagation()
+        context.keymap.dispatch("terminal.close")
+        return
+      }
       const back = (event.name === "left" && alt && !event.shift) ||
         (!insert && event.name === "tab" && event.shift && !alt)
-      if (!back || event.ctrl || event.super || event.hyper || !available("pane.focus.left")) return
+      if (!back || !available("pane.focus.left")) return
       event.preventDefault()
       event.stopPropagation()
       context.keymap.dispatch("pane.focus.left")
