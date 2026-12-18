@@ -16,7 +16,7 @@ truncate_path() {
 
   IFS='/' read -r -a parts <<< "$path"
 
-  if (( ${#parts[@]} <= 3 )); then
+  if (( ${#parts[@]} < 2 )); then
     printf '%s\n' "$path"
     return
   fi
@@ -43,6 +43,7 @@ if GIT_ROOT=$(git -C "$DIR" rev-parse --show-toplevel 2>/dev/null); then
 elif [[ "$DIR" == "$HOME" ]]; then
   OUTPUT="~"
 elif [[ "$DIR" == "$HOME"/* ]]; then
+  # shellcheck disable=SC2088 # literal tilde for display, not expansion
   OUTPUT="~/${DIR#"$HOME"/}"
 else
   OUTPUT="$DIR"

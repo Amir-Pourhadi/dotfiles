@@ -115,7 +115,7 @@ icons_ok() {
 # Compare the running server against the declarations. Windows are checked by
 # ID so duplicate names are reported instead of confusing tmux name targeting.
 live_doctor() {
-  local failed=0 name key expected session_name window_name window_id actual count
+  local failed=0 name key expected session_name window_name actual count
   local fmt="#{window_id}"$'\t'"#{window_name}"$'\t'"#{@icon}"
   local -A seen=() matched=()
 
@@ -133,7 +133,7 @@ live_doctor() {
     seen=()
     matched=()
 
-    while IFS=$'\t' read -r window_id window_name actual; do
+    while IFS=$'\t' read -r _ window_name actual; do
       key="$session_name:$window_name"
       if [[ -z ${live_windows[$key]+x} ]]; then
         printf 'note extra window (not in layout): %s\n' "$key"
