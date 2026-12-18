@@ -22,7 +22,7 @@ The repository includes configurations for:
 - Dunst
 - Wallpaper automation
 - WezTerm
-- [OpenCode](dot_config/opencode/PROJECT.md)
+- [OpenCode](dot_config/opencode/PROJECT.md) — Vim-style prompt modes and a `Space` shortcut guide
 - tmux
 - Zsh
 - Neovim

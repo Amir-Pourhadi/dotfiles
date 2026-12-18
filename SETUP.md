@@ -24,7 +24,7 @@ and awww alongside Sway. Install the components you use:
 - For the terminal: a recent WezTerm nightly build and the Persian and emoji
   fallback fonts listed in the [WezTerm project docs](dot_config/wezterm/PROJECT.md).
 - For OpenCode: install it separately. The [OpenCode project docs](dot_config/opencode/PROJECT.md)
-  describe the theme and version-gated terminal plugins.
+  describe the theme, prompt modes, and version-gated TUI plugins.
 - For the shell: Starship, Zoxide, FZF, and other optional tools listed in
   [the Zsh project docs](dot_config/zsh/PROJECT.md).
 - For ordered desktop startup: NetworkManager, BlueZ, and the installed apps
@@ -193,15 +193,16 @@ Then validate the relevant applications and services using the instructions in t
 Before applying changes, run `python3 tools/check.py` from the source repository
 on Fedora with `luajit`, `bun`, and `jq` installed. It checks script syntax,
 Sway/Waybar workspace and mode consistency, Starship, Sway, systemd units and
-timeout drop-ins, local OpenCode plugin imports, and the archive badge icons
+timeout drop-ins, OpenCode plugin builds and helper tests, and the archive badge icons
 passed to Fuzzel without changing the live configuration.
 Test login, controller input, and clipboard behavior separately after approved
 deployment.
 
 After upgrading OpenCode, run the TUI smoke scenarios before daily use:
 `python3 tools/opencode_tui_smoke.py` (plus `guide`, `safety`, and `split`
-arguments). They drive an isolated 2.5.1 TUI fixture and report which
-internal layouts the local plugins depend on changed.
+arguments). They drive an isolated OpenCode 2.6.3 TUI. See the [OpenCode
+validation notes](dot_config/opencode/PROJECT.md#validation) for type checking
+and other scenarios.
 
 ## After Setup
 
