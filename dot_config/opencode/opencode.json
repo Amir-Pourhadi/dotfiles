@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["@wakatime/opencode-wakatime"],
+  "plugin": ["@wakatime/opencode-wakatime", "context-mode"],
   "model": "openai/gpt-6.2-sol",
   "small_model": "opencode/deepseek-v4.1-flash-free",
   "autoupdate": "notify",
