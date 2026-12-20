@@ -20,7 +20,7 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Sway
 - [x] Wallpaper automation (scripts and systemd user units)
 - [x] Neovim
-- [x] OpenCode theme and TUI plugins for 2.6.3
+- [x] OpenCode theme and TUI plugins for 2.6.6
 - [x] WezTerm
 - [x] tmux
 - [x] Zsh

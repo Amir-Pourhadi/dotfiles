@@ -7,7 +7,7 @@ export default Plugin.define({
   id: "mocha.panels",
   setup(context) {
     // The dividers use the host's internal pane layout.
-    if (context.app.version !== "2.6.3") return
+    if (context.app.version !== "2.6.6") return
 
     context.ui.slot({
       append: "session.panel",

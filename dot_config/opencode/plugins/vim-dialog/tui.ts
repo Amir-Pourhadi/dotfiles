@@ -8,7 +8,7 @@ export default Plugin.define({
   id: "vim.dialog",
   setup(context) {
     // The host dialog layer (zIndex 3000) is internal to OpenCode.
-    if (context.app.version !== "2.6.3") return
+    if (context.app.version !== "2.6.6") return
 
     let backdrop: Renderable | undefined
     let panel: Renderable | undefined
