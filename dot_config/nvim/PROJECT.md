@@ -31,6 +31,13 @@ The configuration prioritizes:
 Soft wrapping is enabled with word-boundary breaks, indented continuations, and
 a `↳` marker. `<leader>rw` toggles `wrap` for the current window.
 
+Prose buffers (`markdown`, `text`, `gitcommit`) enable native spellchecking
+(`spelllang=en`, personal words with `zg`). Typing a space after an obvious
+typo — an adjacent transposition or a unique one-edit correction — fixes it
+in place; anything ambiguous is left alone for `z=` suggestions or the blink
+spell source. Markdown code blocks and inline code are excluded through
+Tree-sitter `@spell`/`@nospell` captures, and code buffers get neither.
+
 ### Plugin Organization
 
 Plugin specifications are organized by responsibility and imported explicitly through lazy.nvim.
@@ -63,7 +70,7 @@ Plugin specifications are lazy-loaded by default unless explicitly configured ot
 | Category       | Plugins                                                                    |
 | -------------- | -------------------------------------------------------------------------- |
 | Plugin manager | lazy.nvim                                                                  |
-| Completion     | blink.cmp, LuaSnip, friendly-snippets                                      |
+| Completion     | blink.cmp, blink-cmp-spell, LuaSnip, friendly-snippets                     |
 | LSP            | nvim-lspconfig, Mason, mason-tool-installer, lazydev.nvim                  |
 | Formatting     | conform.nvim                                                               |
 | Syntax         | nvim-treesitter                                                            |
@@ -155,6 +162,7 @@ from large reference files.
 
 Highlighting is enabled for:
 
+- Markdown
 - Lua
 - JavaScript
 - JSX

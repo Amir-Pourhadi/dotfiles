@@ -16,6 +16,7 @@ return {
     vim.api.nvim_create_autocmd("FileType", {
       group = group,
       pattern = {
+        "markdown",
         "lua",
         "javascript",
         "javascriptreact",
