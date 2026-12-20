@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import type { TextareaRenderable } from "@opentui/core"
 import { AdmissionTracker } from "../../dot_config/opencode/plugins/vim-prompt/admissions"
 import { restoreDraft, snapshotDraft } from "../../dot_config/opencode/plugins/vim-prompt/draft"
-import { parseEditorCommand } from "../../dot_config/opencode/plugins/vim-prompt/editor"
+import { parseEditorCommand, withCloseOnSave } from "../../dot_config/opencode/plugins/vim-prompt/editor"
 import {
   formatKey, shortcuts, shortcutSearchText, unavailableShortcut,
 } from "../../dot_config/opencode/plugins/vim-prompt/shortcuts"
@@ -41,6 +41,20 @@ test("editor commands preserve quoted and escaped arguments", () => {
   expect(parseEditorCommand('"my editor" --flag="a b"')).toEqual(["my editor", "--flag=a b"])
   expect(parseEditorCommand("a\\ b c")).toEqual(["a b", "c"])
   expect(() => parseEditorCommand('"unterminated')).toThrow("Unclosed quote")
+})
+
+test("Neovim and Vim open in Insert at the end and quit on save; other editors are unchanged", () => {
+  expect(withCloseOnSave(["nvim", "--clean"], "/tmp/opencode-draft-x/prompt.md")).toEqual([
+    "nvim", "--clean", "--cmd",
+    "autocmd BufWritePost /tmp/opencode-draft-x/prompt.md call writefile([], '/tmp/opencode-draft-x/prompt.md.saved') | quit",
+    "+call cursor(line('$'), col('$'))", "+startinsert!",
+  ])
+  expect(withCloseOnSave(["/usr/bin/vim"], "/tmp/my dir/prompt.md")).toEqual([
+    "/usr/bin/vim", "--cmd",
+    "autocmd BufWritePost /tmp/my\\ dir/prompt.md call writefile([], '/tmp/my dir/prompt.md.saved') | quit",
+    "+call cursor(line('$'), col('$'))", "+startinsert!",
+  ])
+  expect(withCloseOnSave(["code", "--wait"], "/tmp/opencode-draft-x/prompt.md")).toEqual(["code", "--wait"])
 })
 
 test("an early event does not consume the local admission; a remote event stays ignored", async () => {

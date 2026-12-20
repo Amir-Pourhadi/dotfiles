@@ -6,6 +6,18 @@
   "autoupdate": "notify",
   "share": "disabled",
   "instructions": ["AGENTS.md", "CONTRIBUTING.md"],
+  "tool_output": {
+    "max_lines": 500,
+    "max_bytes": 20480
+  },
+  "compaction": {
+    "auto": true,
+    "background": false,
+    "keep": {
+      "tokens": 10000
+    },
+    "buffer": "20%"
+  },
   "permission": {
     "edit": "allow",
     "webfetch": "allow",
@@ -39,15 +51,42 @@
       "bash": "ask",
       "bash -s*": "ask",
       "zsh": "ask",
-      "zsh -s*": "ask"
+      "zsh -s*": "ask",
+      "rm /tmp/*": "allow",
+      "rm -* /tmp/*": "allow",
+      "find /tmp* -delete*": "allow"
     }
   },
   "agent": {
     "build": {
-      "description": "Default full-access agent for implementing changes"
+      "description": "Default full-access agent for implementing changes",
+      "model": "openai/gpt-6.2-sol",
+      "variant": "fast"
     },
     "plan": {
       "description": "Read-only planning and analysis, never edits files"
+    }
+  },
+  "providers": {
+    "openai": {
+      "models": {
+        "gpt-6.2-sol": {
+          "variants": [
+            {
+              "id": "fast",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "deep",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "mcp": {

@@ -212,6 +212,7 @@ export default Plugin.define({
       setInsert(false)
       updateComposer()
       let resumeInsert = false
+      let submitSaved = false
       try {
         const result = await editInSplit(
           pane,
@@ -244,6 +245,7 @@ export default Plugin.define({
           })
         } else {
           resumeInsert = true
+          submitSaved = result.saved
         }
       } catch (error) {
         if (!disposed) context.ui.toast.show({
@@ -253,8 +255,11 @@ export default Plugin.define({
         })
       } finally {
         editing = false
-        if (resumeInsert && !disposed && currentRoute() === key && activePrompt()?.input === input) enterInsert()
-        else if (!disposed) updateComposer()
+        if (resumeInsert && !disposed && currentRoute() === key && activePrompt()?.input === input) {
+          enterInsert()
+          // Saving in the split editor sends the draft, like pressing Enter.
+          if (submitSaved) context.keymap.dispatch("prompt.submit")
+        } else if (!disposed) updateComposer()
       }
     }
 

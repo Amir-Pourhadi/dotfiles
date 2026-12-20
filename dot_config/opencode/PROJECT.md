@@ -88,9 +88,11 @@ resized height across TUI restarts. It launches `$VISUAL`, then `$EDITOR`, then
 `nvim`. Editor commands accept quoted and escaped arguments. Use an absolute
 path if the executable is outside `PATH`; `~` and `$VAR` are passed literally.
 OpenCode returns to Normal mode and hides its composer while the split is
-open. When the editor closes successfully and the draft is imported or
-unchanged, the prompt returns to Insert mode for review. If the original
-draft changed or its tab closed, the edited copy is saved separately.
+open. In Neovim/Vim it starts in Insert mode at the end of the draft, and
+saving the draft (`:w`) closes the editor pane and sends the prompt.
+Closing without saving returns the draft to the composer in Insert mode
+for review. If the original draft changed or its tab closed, the edited
+copy is saved separately.
 Tracked drafts are preserved as
 far as the host allows: pasted text is expanded into the temp file (its
 attachment marker is consumed, as in the built-in editor), while file, agent,
@@ -118,9 +120,10 @@ plugin depends on the OpenCode 2.6.6 dialog layer. To disable it, add
 ## Permissions
 
 Chezmoi manages the global `opencode.json` alongside `cli.json`.
-The server allows routine shell commands and asks before removals, elevation,
-Git resets, cleans and force pushes, recursive ownership or mode changes,
-and several disk-writing commands. It checks pipeline stages separately, so
+The server allows routine shell commands and asks before removals outside
+`/tmp` (`rm`/`find -delete` whose first target is under `/tmp` are allowed),
+elevation, Git resets, cleans and force pushes, recursive ownership or mode
+changes, and several disk-writing commands. It checks pipeline stages separately, so
 bare `sh`, `bash`, or `zsh`, or those commands with `-s`, ask even after a
 download. Reads of `.env` files and their variants also ask; `.env.example` is allowed by the
 last matching rule. The TUI prompts for approval. Allowed commands can continue

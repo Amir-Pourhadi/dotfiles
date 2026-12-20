@@ -319,12 +319,12 @@ try:
         else:
             raise AssertionError(f"split editor missing for tracked draft: {panes}\n" + tmux("capture-pane", "-p"))
         second = panes[1].split()[0]
-        tmux("send-keys", "-t", second, "A")
         tmux("send-keys", "-t", second, "-l", " edited")
         tmux("send-keys", "-t", second, "C-c", ":wq", "Enter")
-        wait("tracked draft imported in insert", lambda s:
-             "@fixture.txt" in s and "please review edited" in s and composer in s)
-        print("Tracked @file draft opened in the split editor and imported back.")
+        wait("tracked draft sent on save", lambda s:
+             "@fixture.txt" in s and "please review edited" in s and "Fixture response." in s
+             and normal_mode in s and composer not in s)
+        print("Tracked @file draft opened in the split editor and sent on save.")
         sys.exit(0)
     if "split" in sys.argv or "split-slash" in sys.argv:
         tmux("send-keys", "i")
@@ -375,11 +375,13 @@ try:
             time.sleep(.3)
             tmux("resize-pane", "-t", second[0], "-y", "15")
             time.sleep(.3)
-        tmux("send-keys", "-t", second[0], "A")
+        wait("editor opens in Insert mode", lambda s: "-- INSERT --" in s, target=second[0])
         tmux("send-keys", "-t", second[0], "-l", " edited")
-        tmux("send-keys", "-t", second[0], "C-c", ":wq", "Enter")
+        # A plain save closes the editor pane and imports the draft.
+        tmux("send-keys", "-t", second[0], "C-c", ":w", "Enter")
         expected = "edited" if "split-slash" in sys.argv else "fixture split draft edited"
-        wait("edited draft returned automatically in insert", lambda s: expected in s and composer in s, target=first[0])
+        wait("saved draft is sent and returns to Normal", lambda s:
+             expected in s and "Fixture response." in s and normal_mode in s and composer not in s, target=first[0])
         if "split-slash" not in sys.argv:
             tmux("new-window", launch)
             wait("fresh TUI opens in Normal mode", lambda s: normal_mode in s)
@@ -390,7 +392,7 @@ try:
                     break
                 time.sleep(.1)
             assert heights == ["16", "15"], f"fresh TUI did not reuse the resized editor: {heights}"
-        print("Direct shortcuts work in Normal mode; Neovim opened below live OpenCode and returned the edited draft.")
+        print("Direct shortcuts work in Normal mode; Neovim opened below live OpenCode and sent the edited draft on save.")
         sys.exit(0)
     if "reject-first" in sys.argv:
         tmux("send-keys", "i")

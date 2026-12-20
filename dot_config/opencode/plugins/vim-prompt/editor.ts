@@ -7,8 +7,8 @@ import { promisify } from "node:util"
 const exec = promisify(execFile)
 
 export type EditResult =
-  | { status: "unchanged" }
-  | { status: "imported" }
+  | { status: "unchanged"; saved: boolean }
+  | { status: "imported"; saved: boolean }
   | { status: "kept"; path: string }
 
 /** Split an editor command into argv tokens, honoring single/double quotes and backslash escapes. */
@@ -63,6 +63,23 @@ function editorCommand() {
   return tokens
 }
 
+/**
+ * Neovim/Vim open in Insert at the end of the draft; saving writes a marker
+ * next to the draft and closes the split pane, so the caller can send it.
+ */
+export function withCloseOnSave(editor: string[], file: string): string[] {
+  const program = (editor[0] ?? "").split(/[\\/]/).pop() ?? ""
+  if (!/^(?:n?vim|view)(?:\.exe)?$/.test(program)) return editor
+  const pattern = file.replace(/([\\*?,[\] ])/g, "\\$1")
+  const marker = `'${file.replace(/'/g, "''")}.saved'`
+  return [
+    ...editor,
+    "--cmd", `autocmd BufWritePost ${pattern} call writefile([], ${marker}) | quit`,
+    "+call cursor(line('$'), col('$'))",
+    "+startinsert!",
+  ]
+}
+
 function runSplit(args: string[], onPane: (paneID: string) => void) {
   return new Promise<void>((resolve, reject) => {
     const child = spawn("tmux", args, { stdio: ["ignore", "pipe", "pipe"] })
@@ -106,7 +123,7 @@ export async function editInSplit(
     await writeFile(file, original, { mode: 0o600 })
     try {
       await runSplit(
-        ["split-window", "-v", "-l", `${size}%`, "-W", "-P", "-F", "#{pane_id}", "-t", pane, "-c", cwd, ...editor, file],
+        ["split-window", "-v", "-l", `${size}%`, "-W", "-P", "-F", "#{pane_id}", "-t", pane, "-c", cwd, ...withCloseOnSave(editor, file), file],
         (editorPane) => {
           if (!options?.onSize) return
           const track = async () => {
@@ -143,17 +160,18 @@ export async function editInSplit(
       // Do not save rounding from tmux's initial layout or intermediate sizes.
       if (lastSize !== undefined && lastSize !== initialSize) await options?.onSize?.(lastSize)
     }
+    const didSave = await readFile(`${file}.saved`, "utf8").then(() => true, () => false)
     const saved = await readFile(file, "utf8")
-    if (saved === original) return { status: "unchanged" }
+    if (saved === original) return { status: "unchanged", saved: didSave }
 
     // Neovim adds a final newline when writing a file that didn't have one.
     const draft = original.endsWith("\n") ? saved : saved.replace(/\r?\n$/, "")
-    if (draft === original) return { status: "unchanged" }
+    if (draft === original) return { status: "unchanged", saved: didSave }
     if (!accept(draft)) {
       keep = true
       return { status: "kept", path: file }
     }
-    return { status: "imported" }
+    return { status: "imported", saved: didSave }
   } finally {
     if (!keep) await rm(directory, { recursive: true, force: true }).catch(() => undefined)
   }
