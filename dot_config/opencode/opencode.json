@@ -1,16 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": [
-    "@wakatime/opencode-wakatime",
-    "context-mode",
-    {
-      "package": "@plannotator/opencode@latest",
-      "options": {
-        "workflow": "plan-agent",
-        "planningAgents": ["plan"]
-      }
-    }
-  ],
+  "plugins": ["@wakatime/opencode-wakatime", "context-mode"],
   "model": "openai/gpt-6.2-sol",
   "small_model": "opencode/deepseek-v4.1-flash-free",
   "autoupdate": "notify",

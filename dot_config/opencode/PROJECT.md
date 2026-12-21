@@ -137,12 +137,6 @@ in inactive tabs. Playwright MCP is pinned and disabled by default.
 Context7 uses OAuth. Run `/mcps`, select `context7`, and sign in through
 your browser. Choose the Context7 teamspace whose quota you want to use.
 
-## Plan Review
-
-The global Plannotator plugin opens a browser review when the built-in Plan
-agent submits a plan. Approve the plan there or annotate it and send it back
-for revision. Use `/plannotator-review` to annotate a Git diff on demand.
-
 ## Desktop Notifications
 
 `plugins/dunst-notifications/index.ts` sends desktop alerts through `notify-send`
