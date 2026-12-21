@@ -3,7 +3,7 @@
 
 Runs an isolated OpenCode 2.6.6 TUI (fixture model server, temp HOME) and
 drives it with tmux. Usage: python3 tools/opencode_tui_smoke.py [guide|safety|shell|recall|
- toast|split|split-slash|metadata|paste|queue|tabs|diff|rails|notifications|variant|reject-first|baseline]
+ toast|split|split-slash|metadata|paste|queue|tabs|diff|rails|notifications|variant|reject-first|interrupt|baseline]
 With no argument it runs the full default scenario. Not run by tools/check.py.
 """
 
@@ -241,6 +241,26 @@ try:
         tmux("send-keys", "Enter")
         wait("shell command output", lambda s: "fixture-shell-out" in s)
         print("Normal-mode ! entered shell mode and ran the command.")
+        sys.exit(0)
+    if "interrupt" in sys.argv:
+        tmux("send-keys", "i")
+        wait("insert before slow send", lambda s: composer in s)
+        tmux("send-keys", "-l", "fixture slow turn")
+        tmux("send-keys", "Enter")
+        wait("slow turn is running in Normal", lambda s:
+             normal_mode in s and composer not in s and "esc interrupt" in s)
+        tmux("send-keys", "i")
+        wait("insert while running", lambda s: composer in s and normal_mode not in s)
+        tmux("send-keys", "Escape")
+        wait("Escape returns to Normal without arming", lambda s:
+             normal_mode in s and composer not in s and "esc interrupt" in s)
+        tmux("send-keys", "Escape")
+        wait("first Normal Escape arms the interrupt", lambda s:
+             normal_mode in s and composer not in s and "esc again to interrupt" in s)
+        tmux("send-keys", "Escape")
+        wait("second Normal Escape interrupts and restores the draft", lambda s:
+             normal_mode in s and composer in s and "fixture slow turn" in s and "esc interrupt" not in s)
+        print("Escape returned to Normal; two more presses armed and confirmed the interrupt.")
         sys.exit(0)
     if "variant" in sys.argv:
         tmux("send-keys", "i")

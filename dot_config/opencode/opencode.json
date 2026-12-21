@@ -1,6 +1,16 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["@wakatime/opencode-wakatime", "context-mode"],
+  "plugins": [
+    "@wakatime/opencode-wakatime",
+    "context-mode",
+    {
+      "package": "@plannotator/opencode@latest",
+      "options": {
+        "workflow": "plan-agent",
+        "planningAgents": ["plan"]
+      }
+    }
+  ],
   "model": "openai/gpt-6.2-sol",
   "small_model": "opencode/deepseek-v4.1-flash-free",
   "autoupdate": "notify",
@@ -85,7 +95,42 @@
               }
             }
           ]
+        },
+        "caveman-auto": {
+          "name": "Auto",
+          "reasoning": true,
+          "tool_call": true,
+          "attachment": true,
+          "limit": {
+            "context": 872000,
+            "output": 32000
+          }
         }
+      },
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/w/opencode/openai/v1"
+      }
+    },
+    "anthropic": {
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/w/opencode/anthropic/v1"
+      },
+      "models": {
+        "caveman-auto": {
+          "name": "Auto",
+          "reasoning": true,
+          "tool_call": true,
+          "attachment": true,
+          "limit": {
+            "context": 1000000,
+            "output": 32000
+          }
+        }
+      }
+    },
+    "opencode-go": {
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/w/opencode/compat/opencode-go/v1"
       }
     }
   },
@@ -104,6 +149,11 @@
       "type": "local",
       "command": ["npx", "-y", "@playwright/mcp@0.0.88"],
       "enabled": false
+    },
+    "caveman": {
+      "type": "local",
+      "command": ["/home/amir/.caveman/bin/caveman-mcp"],
+      "enabled": true
     }
   }
 }

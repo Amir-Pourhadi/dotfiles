@@ -50,9 +50,12 @@ uses the native Build and Plan colors and has no footer label.
 `Alt+q` queues a draft in Insert mode; `Alt+Enter` also
 works when the terminal reports it as a distinct chord.
 `Esc` dismisses autocomplete first, then returns to Normal without clearing
-the draft. An accepted message returns the prompt to Normal; a rejected send
-keeps the draft in Insert. `Enter` only submits in Insert mode. Switching
-tabs always returns to Normal mode.
+the draft, even while the agent is running. Pressing `Esc` in Normal mode
+while the agent runs arms the interrupt without leaving Normal; pressing
+it again within a few seconds confirms and interrupts in place (an early
+interrupt takes the sent prompt back as a draft). An accepted message returns
+the prompt to Normal; a rejected send keeps the draft in Insert. `Enter` only
+submits in Insert mode. Switching tabs always returns to Normal mode.
 
 | Normal Keys | Action |
 |---|---|
@@ -133,6 +136,12 @@ in inactive tabs. Playwright MCP is pinned and disabled by default.
 
 Context7 uses OAuth. Run `/mcps`, select `context7`, and sign in through
 your browser. Choose the Context7 teamspace whose quota you want to use.
+
+## Plan Review
+
+The global Plannotator plugin opens a browser review when the built-in Plan
+agent submits a plan. Approve the plan there or annotate it and send it back
+for revision. Use `/plannotator-review` to annotate a Git diff on demand.
 
 ## Desktop Notifications
 
@@ -223,6 +232,6 @@ bun check -p tools/opencode
 
 `python3 tools/opencode_tui_smoke.py` runs a real TUI in an isolated tmux
 session with a fixture model. Run it with `guide`, `variant`, `shell`,
-`split`, `metadata`, `paste`, `queue`, `toast`, `tabs`, `diff`, `rails`, or `notifications`
+`split`, `metadata`, `paste`, `queue`, `toast`, `tabs`, `diff`, `rails`, `interrupt`, or `notifications`
 to exercise those workflows.
 Update the fixture and verify the host layouts before changing version guards.

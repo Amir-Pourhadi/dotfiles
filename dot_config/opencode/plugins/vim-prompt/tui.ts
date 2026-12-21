@@ -332,6 +332,13 @@ export default Plugin.define({
         entry.id === command && (typeof entry.enabled === "function" ? entry.enabled() : entry.enabled !== false))
     }
 
+    // Not available("session.interrupt"): evaluating command enabled()
+    // functions must not scan commands, or the scan recurses into itself.
+    function sessionRunning() {
+      const key = currentRoute()
+      return key !== undefined && key !== "home" && context.data.session.status(key) === "running"
+    }
+
     function canRun(command: string, snapshot?: ReadonlyMap<string, boolean>) {
       switch (command) {
         case "insert":
@@ -534,10 +541,28 @@ export default Plugin.define({
           bind: "escape",
           enabled: () => {
             const input = activePrompt()?.input
-            return Boolean(insert && input?.focused && !input.traits.capture?.includes("escape") &&
-              input.traits.status !== "SHELL")
+            if (!input || input.traits.capture?.includes("escape") || input.traits.status === "SHELL") return false
+            return insert ? input.focused : sessionRunning()
           },
           run: () => {
+            if (!insert && sessionRunning()) {
+              const input = activePrompt()?.input
+              if (!input) return
+              // The host needs a focused prompt and handles confirmation itself.
+              const previousFocus = renderer.currentFocusedRenderable
+              input.focusable = true
+              input.focus()
+              try {
+                context.keymap.dispatch("session.interrupt")
+              } finally {
+                if (!input.isDestroyed) {
+                  if (input.focused) input.blur()
+                  input.focusable = false
+                }
+                if (previousFocus && previousFocus !== input && !previousFocus.isDestroyed) previousFocus.focus()
+              }
+              return
+            }
             setInsert(false)
             updateComposer()
           },
