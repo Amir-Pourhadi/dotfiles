@@ -200,7 +200,7 @@ deployment.
 
 After upgrading OpenCode, run the TUI smoke scenarios before daily use:
 `python3 tools/opencode_tui_smoke.py` (plus `guide`, `safety`, and `split`
-arguments). They drive an isolated OpenCode 2.6.6 TUI. See the [OpenCode
+arguments). They drive an isolated OpenCode 2.6.7 TUI. See the [OpenCode
 validation notes](dot_config/opencode/PROJECT.md#validation) for type checking
 and other scenarios.
 

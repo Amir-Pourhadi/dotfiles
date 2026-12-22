@@ -10,7 +10,7 @@ import {
 import { Plugin } from "@opencode/plugin/tui"
 
 type TabText = TextRenderable | TextNodeRenderable
-// The 2.6.6 pulse renderable exposes a setter-only backgroundColor, so it can
+// The 2.6.7 pulse renderable exposes a setter-only backgroundColor, so it can
 // be cleared here but never read back.
 type TabPulse = Renderable & { backgroundColor: RGBA }
 const FRAME_DONE = Promise.resolve()
@@ -19,7 +19,7 @@ export default Plugin.define({
   id: "mocha.transparent-tabs",
   setup(context) {
     // The host tab strip is not a public plugin slot. Recheck the layout on upgrade.
-    if (context.app.version !== "2.6.6") return
+    if (context.app.version !== "2.6.7") return
 
     const changed = new Map<BoxRenderable, { original: RGBA; pulse: TabPulse }>()
     const titleColors = new Map<TabText, { original: RGBA; applied: RGBA; target: RGBA }>()

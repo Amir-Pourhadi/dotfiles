@@ -103,7 +103,7 @@ and skill mention labels are realigned onto the edited text. Folded paste
 chips use a high-contrast color pair. Sessions outside
 tmux use OpenCode's built-in editor.
 
-`plugins/vim-prompt/tui.ts` is limited to 2.6.6 because it depends on the
+`plugins/vim-prompt/tui.ts` is limited to 2.6.7 because it depends on the
 host prompt layout. On a version mismatch it displays an upgrade notice
 and leaves native prompt behavior active. Diff, search, questions, and
 permission prompts keep their own bindings. To disable prompt modes, add
@@ -117,7 +117,7 @@ normal mode provided by `plugins/vim-dialog/tui.ts`: `j`/`k` move,
 `q` closes, and Enter submits. Press `/` or `i` or click the search field
 to enter Insert mode, then `Esc` to return to Normal mode. Only select
 dialogs with a list use these keys; a search field is optional. The
-plugin depends on the OpenCode 2.6.6 dialog layer. To disable it, add
+plugin depends on the OpenCode 2.6.7 dialog layer. To disable it, add
 `"-vim.dialog"` to the `plugins` list in `cli.json`.
 
 ## Permissions
@@ -172,7 +172,7 @@ and draws muted vertical dividers beside chat, vertical tabs, and the diff
 file tree on transparent themes. Chat shares the same divider with the
 docked diff viewer and sidebar.
 
-The plugin depends on the OpenCode 2.6.6 pane layout. To disable it,
+The plugin depends on the OpenCode 2.6.7 pane layout. To disable it,
 add `"-mocha.panels"` to the `plugins` list in `cli.json`.
 
 ## Dialogs and Autocomplete
@@ -184,13 +184,13 @@ wallpaper visible through the dialog and its labels readable.
 
 The prompt's autocomplete list and in-app notification toasts use the same
 clearing for their own areas, so their text doesn't overlap the transcript.
-The plugin depends on the OpenCode 2.6.6 overlay layouts.
+The plugin depends on the OpenCode 2.6.7 overlay layouts.
 To disable it, add `"-mocha.dialog-dimming"` to the `plugins` list in
 `cli.json`.
 
 ## Chat Dividers and Attachment Badges
 
-OpenCode 2.6.6 uses background colors for the left rails on thinking and tool
+OpenCode 2.6.7 uses background colors for the left rails on thinking and tool
 blocks, making those rails disappear with a transparent theme. The local TUI
 plugin `plugins/mocha-chat-rails/tui.ts` gives those existing rails the theme's
 border color. User-message accents and section backgrounds stay as they are.
@@ -198,14 +198,14 @@ border color. User-message accents and section backgrounds stay as they are.
 The same plugin gives skill, file, and directory badges a readable foreground.
 OpenCode uses the transparent message background for the badge text by default.
 
-The plugin is limited to 2.6.6 because the transcript layout is internal to
+The plugin is limited to 2.6.7 because the transcript layout is internal to
 OpenCode. After upgrading, verify the transcript and its compact and expanded
 views before updating the version guard. To disable the plugin, add
 `"-mocha.chat-rails"` to the `plugins` list in `cli.json`.
 
 ## Session Tabs
 
-OpenCode 2.6.6 blends horizontal tab backgrounds into opaque RGB, even with a
+OpenCode 2.6.7 blends horizontal tab backgrounds into opaque RGB, even with a
 transparent theme. The local TUI plugin `plugins/mocha-transparent-tabs/tui.ts`
 clears those fills, colors the bold active title mauve, and keeps inactive
 titles muted. Tab status

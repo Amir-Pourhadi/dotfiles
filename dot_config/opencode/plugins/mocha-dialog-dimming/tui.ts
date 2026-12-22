@@ -13,7 +13,7 @@ export default Plugin.define({
   id: "mocha.dialog-dimming",
   setup(context) {
     // The host overlay layouts are internal to OpenCode.
-    if (context.app.version !== "2.6.6") return
+    if (context.app.version !== "2.6.7") return
 
     let backdrop: BoxRenderable | undefined
     let panel: BoxRenderable | undefined

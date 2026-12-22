@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Optional tmux integration smoke tests for the vim-prompt plugin.
 
-Runs an isolated OpenCode 2.6.6 TUI (fixture model server, temp HOME) and
+Runs an isolated OpenCode 2.6.7 TUI (fixture model server, temp HOME) and
 drives it with tmux. Usage: python3 tools/opencode_tui_smoke.py [guide|safety|shell|recall|
  toast|split|split-slash|metadata|paste|queue|tabs|diff|rails|notifications|variant|reject-first|interrupt|baseline]
 With no argument it runs the full default scenario. Not run by tools/check.py.
@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.6.6"
+VERSION = "2.6.7"
 
 
 class Model(BaseHTTPRequestHandler):

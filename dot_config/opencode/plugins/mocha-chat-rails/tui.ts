@@ -18,7 +18,7 @@ export default Plugin.define({
   id: "mocha.chat-rails",
   setup(context) {
     // The host transcript is not a public plugin slot. Recheck the layout on upgrade.
-    if (context.app.version !== "2.6.6") return
+    if (context.app.version !== "2.6.7") return
 
     const changed = new Map<BoxRenderable | TextNodeRenderable, () => void>()
     const visible = new Set<BoxRenderable | TextNodeRenderable>()
