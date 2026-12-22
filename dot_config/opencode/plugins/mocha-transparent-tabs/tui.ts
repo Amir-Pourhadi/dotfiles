@@ -25,6 +25,7 @@ export default Plugin.define({
     const titleColors = new Map<TabText, { original: RGBA; applied: RGBA; target: RGBA }>()
     const activeText = new Set<TabText>()
     let strip: Renderable | undefined
+    let lastStripSearch = 0
     let textColor: RGBA | undefined
 
     function restoreTitleColors(active?: ReadonlySet<TabText>) {
@@ -67,7 +68,13 @@ export default Plugin.define({
       const accent = context.theme.hue.accent[400]
       const muted = context.theme.text.muted
       if (strip?.isDestroyed || !strip?.parent) strip = undefined
-      for (const { tab, title, pulse } of horizontalTabs(strip ?? context.renderer.root, strip ? 0 : 6)) {
+      // With no horizontal strip there is nothing to tint, and re-walking
+      // the tree every frame to rediscover that costs scroll frames. Tabs
+      // mount rarely, so throttle the re-search; a found strip is walked
+      // every frame as before.
+      const searchDue = strip !== undefined || performance.now() - lastStripSearch >= 250
+      if (searchDue && !strip) lastStripSearch = performance.now()
+      for (const { tab, title, pulse } of searchDue ? horizontalTabs(strip ?? context.renderer.root, strip ? 0 : 6) : []) {
         strip ??= tab.parent ?? undefined
         const color = tab.backgroundColor
         // The horizontal strip blends its colors into opaque RGB, even on a transparent theme.

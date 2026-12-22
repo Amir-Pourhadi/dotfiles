@@ -88,6 +88,7 @@ export default Plugin.define({
     let pasteSyntax: SyntaxStyle | null = null
     let restorePasteStyle: (() => void) | undefined
     const admissions = new AdmissionTracker()
+    let transcript: ScrollBoxRenderable | undefined
     const [editorSize, setEditorSize] = context.storage.store("editor-size", { initial: { percent: 33 } })
     const [mode, setMode] = createSignal<"Normal" | "Insert">("Normal")
     context.ui.slot({
@@ -189,6 +190,44 @@ export default Plugin.define({
       }
     }
 
+    function findTranscript(active: Prompt): ScrollBoxRenderable | undefined {
+      if (transcript && !transcript.isDestroyed && isTranscript(transcript, active)) return transcript
+      transcript = undefined
+      const walk = (node: Renderable): ScrollBoxRenderable | undefined => {
+        if (node instanceof ScrollBoxRenderable) return isTranscript(node, active) ? node : undefined
+        for (const child of node.getChildren()) {
+          const found = walk(child)
+          if (found) return found
+        }
+      }
+      for (let ancestor = active.container.parent; ancestor; ancestor = ancestor.parent) {
+        if (ancestor.id === "session-pane") {
+          transcript = walk(ancestor)
+          return transcript
+        }
+      }
+    }
+
+    // Scroll commands fire on key repeat. Dispatching them by ID makes the
+    // host rescan every command's enabled state per keypress, so move the
+    // transcript scrollbox directly (the mouse wheel's path) and only fall
+    // back to dispatch when no transcript is reachable.
+    function scrollTranscript(command: string): boolean {
+      const active = activePrompt()
+      if (!active) return false
+      const box = findTranscript(active)
+      if (!box) return false
+      switch (command) {
+        case "session.line.down": box.scrollTop += 1; return true
+        case "session.line.up": box.scrollTop -= 1; return true
+        case "session.page.down": box.scrollTop += Math.max(1, Math.floor(box.viewport.height / 2)); return true
+        case "session.page.up": box.scrollTop -= Math.max(1, Math.floor(box.viewport.height / 2)); return true
+        case "session.first": box.scrollTop = 0; return true
+        case "session.last": box.scrollTop = box.scrollHeight; return true
+      }
+      return false
+    }
+
     function enterInsert(text?: string) {
       const active = activePrompt()
       if (!active) return
@@ -269,6 +308,7 @@ export default Plugin.define({
         view?.showNative()
         if (key !== promptRoute) insert = false
         promptRoute = key
+        transcript = undefined
         prompt = key ? findPrompt(renderer.root) : undefined
         view = prompt ? new ComposerView(prompt) : undefined
         // A failed first send can return home with its draft restored.
@@ -437,7 +477,7 @@ export default Plugin.define({
           if (!await context.ui.dialog.confirm(options) || currentRoute() !== key) return
         }
       }
-      context.keymap.dispatch(command)
+      if (!scrollTranscript(command)) context.keymap.dispatch(command)
       // The host refocuses the composer inside some commands (scroll calls
       // dialog.clear()); blur synchronously so the cursor never flashes.
       const active = activePrompt()
