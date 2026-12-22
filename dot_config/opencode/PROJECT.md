@@ -70,7 +70,7 @@ submits in Insert mode. Switching tabs always returns to Normal mode.
 | `e` | Open the draft in the editor |
 | `t` / `T` | Open the timeline / jump to the last user message |
 | `Shift+Backspace` | Go to the parent session |
-| `a` / `A` | Cycle to the next agent / list agents |
+| `a` / `A` | List agents / cycle to the next agent |
 | `z` / `Z` | Cycle transcript verbosity (low → medium → high) / toggle thinking visibility |
 | `Tab` / `Shift+Tab`, `Alt+Left` / `Alt+Right` | Switch between the session and a docked pane |
 | `Space`, `c` / `:` / `Ctrl+p` | Show grouped shortcuts / search commands |

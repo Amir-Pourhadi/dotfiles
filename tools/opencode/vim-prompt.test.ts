@@ -13,8 +13,8 @@ test("Normal shortcuts have unique bindings and commands", () => {
   expect(new Set(shortcuts.map(({ command }) => command)).size).toBe(shortcuts.length)
   const commands = Object.fromEntries(shortcuts.map(({ bind, command }) => [bind, command]))
   expect(commands).toMatchObject({
-    a: "agent.cycle",
-    "shift+a": "agent.list",
+    a: "agent.list",
+    "shift+a": "agent.cycle",
     gg: "session.first",
     "shift+t": "session.messages_last_user",
     "shift+backspace": "session.parent",

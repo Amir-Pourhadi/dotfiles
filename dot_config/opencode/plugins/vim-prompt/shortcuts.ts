@@ -72,8 +72,8 @@ const groups: ReadonlyArray<readonly [category: string, entries: readonly Shortc
     ["shift+v", "Play or pause picture-in-picture", "media.pip.toggle"],
   ]],
   ["Agents and models", [
-    ["a", "Cycle to next agent", "agent.cycle"],
-    ["shift+a", "List agents", "agent.list"],
+    ["a", "List agents", "agent.list"],
+    ["shift+a", "Cycle to next agent", "agent.cycle"],
     ["m", "List models", "model.list"],
     ["shift+n", "Cycle to next recent model", "model.cycle_recent"],
     ["shift+m", "List model variants", "variant.list"],
