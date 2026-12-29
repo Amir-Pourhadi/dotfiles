@@ -67,9 +67,9 @@ export default Plugin.define({
   id: "vim.prompt",
   setup(context) {
     // The composer's renderable tree and traits are internal to the host.
-    if (context.app.version !== "2.6.7") {
+    if (context.app.version !== "2.7.0") {
       context.ui.toast.show({
-        message: `Local prompt modes are paused on OpenCode ${context.app.version}; last verified on 2.6.7.`,
+        message: `Local prompt modes are paused on OpenCode ${context.app.version}; last verified on 2.7.0.`,
         variant: "warning",
       })
       return
