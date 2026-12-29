@@ -68,25 +68,12 @@
     }
   },
   "providers": {
-    "openai": {
-      "models": {
-        "gpt-6.2-sol": {
-          "variants": [
-            {
-              "id": "fast",
-              "settings": {
-                "reasoningEffort": "low"
-              }
-            },
-            {
-              "id": "deep",
-              "settings": {
-                "reasoningEffort": "high"
-              }
-            }
-          ]
-        }
-      }
+    "freeai": {
+      "name": "FreeAI",
+      "env": ["FREEAI_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://www.freeai.com/api/v1" },
+      "models": { "auto/coding:free": { "name": "Coding" } }
     }
   },
   "mcp": {
