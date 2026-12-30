@@ -9,6 +9,15 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
+  - action: execute
+    resource: "*"
+    effect: deny
+  - action: ctx_execute
+    resource: "*"
+    effect: deny
+  - action: ctx_batch
+    resource: "*"
+    effect: deny
   - action: shell
     resource: "rg *"
     effect: allow

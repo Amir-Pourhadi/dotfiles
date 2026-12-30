@@ -9,6 +9,15 @@ permissions:
   - action: shell
     resource: "*"
     effect: deny
+  - action: execute
+    resource: "*"
+    effect: deny
+  - action: ctx_execute
+    resource: "*"
+    effect: deny
+  - action: ctx_batch
+    resource: "*"
+    effect: deny
   - action: shell
     resource: "git diff*"
     effect: allow
