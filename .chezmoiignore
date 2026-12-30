@@ -4,6 +4,12 @@
 **/*.md
 # Exception: OpenCode subagent prompts must be deployed as agent files.
 !.config/opencode/agents/*.md
+# Exception: OpenCode skills must be deployed.
+!.config/opencode/skills/**/*.md
+# Exception: OpenCode commands must be deployed.
+!.config/opencode/commands/*.md
+# Exception: the global AGENTS.md rules must be deployed.
+!.config/opencode/AGENTS.md
 
 # ----- System-Level Configuration -----
 
