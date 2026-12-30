@@ -1,7 +1,7 @@
 ---
 description: Read-only code reviewer for bugs, edge cases and maintainability. Use after changes are made.
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: opencode-go/kimi-k3.2-flash
 permissions:
   - action: edit
     resource: "*"

@@ -1,7 +1,7 @@
 ---
 description: Read-only security auditor. Scans code and configs for vulnerabilities and leaked secrets.
 mode: subagent
-model: opencode/big-pickle
+model: opencode-go/muse-ember-1.1
 permissions:
   - action: edit
     resource: "*"
