@@ -24,10 +24,6 @@ Normal urgency defaults to five seconds. The power-off helper requests a
 longer countdown and closes it by ID at expiry or cancellation because
 hovering a notification pauses Dunst's timer.
 
-[OpenCode](../opencode/PROJECT.md#desktop-notifications) sends turn and
-attention alerts with its own icon through `notify-send`. Left-clicking a
-popup runs **Focus OpenCode** when the terminal window can be identified.
-
 ## 2. Configuration
 
 The main configuration defines:

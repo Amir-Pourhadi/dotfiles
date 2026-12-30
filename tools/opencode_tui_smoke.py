@@ -3,7 +3,7 @@
 
 Runs an isolated OpenCode 2.7.0 TUI (fixture model server, temp HOME) and
 drives it with tmux. Usage: python3 tools/opencode_tui_smoke.py [guide|safety|shell|recall|
- toast|split|split-slash|metadata|paste|queue|tabs|diff|rails|notifications|variant|reject-first|interrupt|baseline]
+ toast|split|split-slash|metadata|paste|queue|tabs|diff|rails|inbox|variant|reject-first|interrupt|baseline]
 With no argument it runs the full default scenario. Not run by tools/check.py.
 """
 
@@ -65,7 +65,7 @@ config = root / "config/opencode"
 config.mkdir(parents=True)
 if "baseline" not in sys.argv:
     for plugin in (ROOT / "dot_config/opencode/plugins").iterdir():
-        if (plugin / "tui.ts").is_file() and (plugin.name != "dunst-notifications" or "notifications" in sys.argv):
+        if (plugin / "tui.ts").is_file() and (plugin.name != "session-inbox" or "inbox" in sys.argv):
             shutil.copytree(plugin, config / "plugins" / plugin.name)
 shutil.copytree(ROOT / "dot_config/opencode/themes", config / "themes")
 cli = json.loads((ROOT / "dot_config/opencode/private_cli.json").read_text())
@@ -114,22 +114,10 @@ env = {
     "COLORTERM": "truecolor",
     "VISUAL": "nvim --clean -n",
 }
-if "notifications" in sys.argv:
-    bin_dir = root / "bin"
-    bin_dir.mkdir()
+if "inbox" in sys.argv:
     runtime = root / "run"
     runtime.mkdir(mode=0o700)
-    env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["XDG_RUNTIME_DIR"] = str(runtime)
-    notify = bin_dir / "notify-send"
-    notify.write_text(
-        "#!/usr/bin/env python3\n"
-        "import sys\n"
-        "from pathlib import Path\n"
-        "with (Path.home() / 'notifications').open('a') as log:\n"
-        "    log.write('\\n'.join(sys.argv[1:]) + '\\n')\n"
-    )
-    notify.chmod(0o700)
 socket = f"vim-prompt-{os.getpid()}"
 composer = "Build · Fixture Fixture"
 normal_mode = "\U000f0633"
@@ -181,25 +169,10 @@ try:
         wait("the paste chip stays visible in Normal mode", lambda s: chip in s and normal_mode in s)
         print("Multiline paste uses the high-contrast chip in the composer.")
         sys.exit(0)
-    if "notifications" in sys.argv:
-        tmux("send-keys", "i")
-        wait("insert before notification fixture send", lambda s: composer in s)
-        tmux("send-keys", "-l", "fixture first send")
-        tmux("send-keys", "Enter")
-        notification_log = root / "notifications"
-        wait("the server plugin reports the completed turn", lambda s:
-             "Fixture response." in s and notification_log.is_file() and
-             "Response ready" in notification_log.read_text())
-        tmux("send-keys", "i")
-        wait("insert before second notification fixture send", lambda s: composer in s)
-        tmux("send-keys", "-l", "fixture same session")
-        tmux("send-keys", "Enter")
-        wait("the server reports a second completion", lambda _:
-             notification_log.read_text().count("Response ready") == 2)
-        tags = [line for line in notification_log.read_text().splitlines() if "x-dunst-stack-tag" in line]
-        assert len(tags) == 2 and tags[0] == tags[1], tags
-        assert any(runtime.glob("opencode-focus-*/tab.sock")), "the TUI focus plugin did not start"
-        print("Repeated completions share a Dunst tag, and the TUI registered its focus socket.")
+    if "inbox" in sys.argv:
+        wait("the session-inbox TUI plugin registers its focus socket",
+             lambda s: any(runtime.glob("opencode-focus-*/tab.sock")))
+        print("The session-inbox TUI plugin registered its focus socket.")
         sys.exit(0)
     if "rails" in sys.argv:
         tmux("send-keys", "i")

@@ -258,7 +258,9 @@ def check_desktop():
             raise SystemExit(result.stderr.rstrip() or "Sway configuration check failed.")
 
 
-def check_notification_badges(plugin_source, icons):
+def check_notification_badges(icons):
+    # OpenCode no longer sends desktop notifications; these fixtures cover the
+    # archived entries the Fuzzel notification history still renders badges for.
     statuses = {
         "permission.asked": ("approval", "Permission requested"),
         "form.created": ("question", "Input needed"),
@@ -266,14 +268,11 @@ def check_notification_badges(plugin_source, icons):
         "session.execution.failed": ("failed", "Turn failed"),
     }
     notifications = {
-        event: (body, icon)
-        for event, body, icon in re.findall(
-            r'"([^"]+)":\s*\{\s*body:\s*"([^"]+)",\s*icon:\s*"([^"]+)"\s*\}',
-            plugin_source,
-        )
+        "permission.asked": ("Waiting for your approval", "opencode-notif-approval.svg"),
+        "form.created": ("Waiting for your answer", "opencode-notif-question.svg"),
+        "session.execution.succeeded": ("Response ready", "opencode-notif-ready.svg"),
+        "session.execution.failed": ("The last request failed", "opencode-notif-failed.svg"),
     }
-    if notifications.keys() != statuses.keys():
-        raise SystemExit("OpenCode notification badge fixtures do not cover the plugin's events.")
 
     records, expected_icons = [], []
     for event, (status, legacy_title) in statuses.items():
@@ -343,7 +342,7 @@ def check_opencode():
             if element is not root and local == "svg":
                 raise SystemExit(f"{path.name}: nested <svg> is dropped by Fuzzel's icon loader.")
 
-    check_notification_badges((plugins / "dunst-notifications/index.ts").read_text(), icons)
+    check_notification_badges(icons)
     # cli.json is plain JSON in the source repo (no chezmoi templating).
     cli = json.loads((CONFIG / "opencode/private_cli.json").read_text())
     keybinds = cli["keybinds"]
@@ -354,9 +353,14 @@ def check_opencode():
     assert cli["diffs"]["view"] == "unified" and cli["diffs"]["single"] is True
 
     config = json.loads((CONFIG / "opencode/opencode.json").read_text())
-    reads = config["permission"]["read"]
-    assert list(reads) == ["*", "*.env", "*.env.*", "*.env.example"]
-    assert list(reads.values()) == ["allow", "ask", "ask", "allow"]
+    reads = [
+        (entry["resource"], entry["effect"])
+        for entry in config["permissions"]
+        if entry.get("action") == "read"
+    ]
+    assert reads[:4] == [
+        ("*", "allow"), ("*.env", "ask"), ("*.env.*", "ask"), ("*.env.example", "allow"),
+    ]
 
     result = subprocess.run(
         ["bun", "test", "./tools/opencode/vim-prompt.test.ts"], cwd=ROOT, capture_output=True, text=True,

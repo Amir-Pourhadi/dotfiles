@@ -144,7 +144,8 @@ While a popup is visible, **Live notification actions** opens Dunst's own
 action and link picker for all displayed popups. Dunst discards application
 buttons when their popups close.
 
-New OpenCode entries also offer **Focus OpenCode** in their archive details.
+Archived OpenCode entries from before OpenCode stopped sending desktop
+notifications also offer **Focus OpenCode** in their archive details.
 It uses the archived session ID to find the running terminal even after the
 popup closes. Other archived entries keep **Open / focus**.
 
@@ -153,7 +154,8 @@ with tabs needing a response first. Each row shows the OpenCode icon with a
 small status badge: green check for a ready response, red cross for a
 failure, yellow marks for pending input, and a blue dot for unread activity.
 The notification history uses the same composite icons for archived OpenCode
-entries, including older entries that stored only the status text.
+entries, including older entries that stored only the status text, until
+they age out of the archive.
 Select a tab to focus it and its terminal. The menu reads the
 running TUI rather than the notification archive.
 

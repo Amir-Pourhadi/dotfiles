@@ -11,7 +11,7 @@ const exec = promisify(execFile)
 const paneSessions = "@opencode-notification-sessions"
 
 export default Plugin.define({
-  id: "dotfiles.dunst-focus",
+  id: "dotfiles.session-inbox",
   setup(context) {
     const pane = process.env.TMUX_PANE
     if (!pane) return
@@ -49,7 +49,7 @@ export default Plugin.define({
             return
           }
           const sessionID = request.url?.slice(1) ?? ""
-          // A notification can select an existing tab, but cannot open a new session here.
+          // The session menu can select an existing tab, but cannot open a new session here.
           if (disposed || request.method !== "POST" || !openSessions.has(sessionID)) {
             response.writeHead(404).end()
             return
