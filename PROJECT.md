@@ -61,6 +61,7 @@ The repository is the source of truth for configurations managed through chezmoi
 ```text
 dotfiles/
 ├── .chezmoiignore
+├── .opencode/                    # OpenCode project config: agents, skills, commands; git-tracked, ignored by chezmoi
 ├── AGENTS.md
 ├── PROJECT.md
 ├── README.md
