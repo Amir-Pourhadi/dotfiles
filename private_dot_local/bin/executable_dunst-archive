@@ -41,9 +41,11 @@ def notification_data() -> tuple[str, ...]:
 
 
 def should_archive(data: tuple[str, ...]) -> bool:
-    """Exclude volume and brightness OSD notifications from history."""
+    """Exclude volume and brightness OSD notifications from history, and
+    OpenCode alerts, which are transient popups only."""
+    app_name = data[1].strip()
     summary = data[3].strip()
-    return not IGNORED_SUMMARIES.fullmatch(summary)
+    return app_name != "OpenCode" and not IGNORED_SUMMARIES.fullmatch(summary)
 
 
 # ----- Database -----
@@ -94,7 +96,7 @@ def archive_notification() -> None:
     """Archive eligible notifications and enforce the retention limit."""
     data = notification_data()
 
-    # Ignore OSD notifications before touching the database.
+    # Ignore OSD and OpenCode notifications before touching the database.
     if not should_archive(data):
         return
 

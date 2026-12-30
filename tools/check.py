@@ -258,9 +258,9 @@ def check_desktop():
             raise SystemExit(result.stderr.rstrip() or "Sway configuration check failed.")
 
 
-def check_notification_badges(icons):
-    # OpenCode no longer sends desktop notifications; these fixtures cover the
-    # archived entries the Fuzzel notification history still renders badges for.
+def check_notification_badges(plugin_source, icons):
+    # OpenCode popups are not archived, but entries archived before that
+    # exclusion still render badges in the Fuzzel notification history.
     statuses = {
         "permission.asked": ("approval", "Permission requested"),
         "form.created": ("question", "Input needed"),
@@ -268,11 +268,14 @@ def check_notification_badges(icons):
         "session.execution.failed": ("failed", "Turn failed"),
     }
     notifications = {
-        "permission.asked": ("Waiting for your approval", "opencode-notif-approval.svg"),
-        "form.created": ("Waiting for your answer", "opencode-notif-question.svg"),
-        "session.execution.succeeded": ("Response ready", "opencode-notif-ready.svg"),
-        "session.execution.failed": ("The last request failed", "opencode-notif-failed.svg"),
+        event: (body, icon)
+        for event, body, icon in re.findall(
+            r'"([^"]+)":\s*\{\s*body:\s*"([^"]+)",\s*icon:\s*"([^"]+)"\s*\}',
+            plugin_source,
+        )
     }
+    if notifications.keys() != statuses.keys():
+        raise SystemExit("OpenCode notification badge fixtures do not cover the plugin's events.")
 
     records, expected_icons = [], []
     for event, (status, legacy_title) in statuses.items():
@@ -312,6 +315,31 @@ def check_notification_badges(icons):
         raise SystemExit("Fuzzel rendered incorrect OpenCode badges for current or legacy notification text.")
 
 
+def check_archive_exclusions():
+    # OpenCode popups must never reach the notification archive database.
+    script = BIN / "executable_dunst-archive"
+    with tempfile.TemporaryDirectory() as directory:
+        env = dict(os.environ, XDG_DATA_HOME=directory)
+        base = {
+            "DUNST_ID": "1", "DUNST_DESKTOP_ENTRY": "", "DUNST_SUMMARY": "Turn taken",
+            "DUNST_BODY": "Response ready", "DUNST_URGENCY": "1",
+            "DUNST_CATEGORY": "", "DUNST_ICON_PATH": "", "DUNST_URLS": "",
+        }
+        subprocess.run(
+            ["python3", script], env={**env, **base, "DUNST_APP_NAME": "OpenCode"},
+            check=True, timeout=5,
+        )
+        db = Path(directory) / "dunst/notifications.db"
+        if db.exists():
+            raise SystemExit("OpenCode notifications must not be archived.")
+        subprocess.run(
+            ["python3", script], env={**env, **base, "DUNST_APP_NAME": "Other"},
+            check=True, timeout=5,
+        )
+        if not db.exists():
+            raise SystemExit("Non-OpenCode notifications must still be archived.")
+
+
 def check_opencode():
     plugins = CONFIG / "opencode/plugins"
     for path in sorted(plugins.rglob("*.ts")):
@@ -342,7 +370,7 @@ def check_opencode():
             if element is not root and local == "svg":
                 raise SystemExit(f"{path.name}: nested <svg> is dropped by Fuzzel's icon loader.")
 
-    check_notification_badges(icons)
+    check_notification_badges((plugins / "dunst-notifications/index.ts").read_text(), icons)
     # cli.json is plain JSON in the source repo (no chezmoi templating).
     cli = json.loads((CONFIG / "opencode/private_cli.json").read_text())
     keybinds = cli["keybinds"]
@@ -385,6 +413,7 @@ def main():
     check_startup_timeout()
     check_session_shutdown_coverage()
     check_media_cache_paths()
+    check_archive_exclusions()
     check_opencode()
     print("Passed: script syntax, Sway/Waybar and OpenCode integration, Starship TOML, and systemd configuration.")
 

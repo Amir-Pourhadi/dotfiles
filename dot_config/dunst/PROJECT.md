@@ -24,6 +24,12 @@ Normal urgency defaults to five seconds. The power-off helper requests a
 longer countdown and closes it by ID at expiry or cancellation because
 hovering a notification pauses Dunst's timer.
 
+[OpenCode](../opencode/PROJECT.md#desktop-notifications) sends turn and
+attention popups with its own icon through `notify-send`, but the archive
+helper excludes `OpenCode` notifications, so they are not kept in the
+notification history. Left-clicking a popup runs **Focus OpenCode** when
+the terminal window can be identified.
+
 ## 2. Configuration
 
 The main configuration defines:
@@ -73,7 +79,7 @@ Implementation details:
 - Creates the database directory and table when needed.
 - Uses a 10-second SQLite connection timeout.
 - Retains up to 2,000 notifications.
-- Excludes volume and brightness OSD notifications.
+- Excludes volume and brightness OSD notifications, and OpenCode popups.
 - Inserts notifications and prunes old records in one transaction.
 
 The database is runtime data and must not be managed as a dotfiles configuration file.

@@ -144,8 +144,9 @@ While a popup is visible, **Live notification actions** opens Dunst's own
 action and link picker for all displayed popups. Dunst discards application
 buttons when their popups close.
 
-Archived OpenCode entries from before OpenCode stopped sending desktop
-notifications also offer **Focus OpenCode** in their archive details.
+Archived OpenCode entries from before OpenCode was excluded from the
+archive also offer **Focus OpenCode** in their archive details. New
+OpenCode popups are not archived.
 It uses the archived session ID to find the running terminal even after the
 popup closes. Other archived entries keep **Open / focus**.
 

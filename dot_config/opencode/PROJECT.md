@@ -141,29 +141,42 @@ in inactive tabs. Playwright MCP is pinned and disabled by default.
 Context7 uses OAuth. Run `/mcps`, select `context7`, and sign in through
 your browser. Choose the Context7 teamspace whose quota you want to use.
 
-## Session Inbox
+## Desktop Notifications
 
-OpenCode sends no desktop notifications. Built-in system notifications stay
-off (`attention.notifications: false`), the former `notify-send` server
-plugin is gone, and the Fuzzel session menu is the one place that reports
-session state. Built-in sounds remain enabled for all event types.
+`plugins/dunst-notifications/index.ts` sends desktop popups through
+`notify-send` from the local OpenCode service (`--app-name=OpenCode`). The
+session name is the title, and the alert text says whether a response is
+ready, a request failed, or input or approval is needed. Alerts work
+independently of terminal focus or tmux. Like the built-in notifier, the
+plugin skips a root session's completion alert while a direct subagent is
+still running; the subagent's result wakes its parent for another turn.
+Dunst replaces a repeated alert of the same kind for the same session.
+Built-in system notifications stay off (`attention.notifications: false`);
+built-in sounds remain enabled for all event types.
+
+OpenCode popups are transient: the `dunst-archive` helper excludes
+`OpenCode` notifications, so they never enter the notification history.
+That history therefore no longer accumulates session alerts; the Fuzzel
+session menu below is the persistent record. Entries archived before the
+exclusion can still offer the same focus action.
 
 The TUI plugin `plugins/session-inbox/tui.ts` records open sessions in its
 tmux pane (`@opencode-notification-sessions`) and serves a local socket with
 the session inbox (`GET /inbox`: id, status, title, project) and tab
 selection (`POST /{sessionID}`). Status is derived per session family:
-pending permission or form first, then error, ready, or unread.
+pending permission or form first, then error, ready, or unread. When a
+popup can be matched to a terminal window, left-clicking it runs
+**Focus OpenCode**: the helper `~/.local/bin/opencode-notification-focus`
+matches the pane's tmux client to WezTerm and Sway, uses the client's TTY
+to find and activate the WezTerm pane even in a background terminal tab,
+selects the named OpenCode tab through the TUI's socket, and brings its
+window forward. Notification popups show the OpenCode icon with a small
+status badge.
 
 OpenCode's own Fuzzel menu (`$mod+space`, then `o`) reads those sockets
 through `~/.local/bin/opencode-notification-focus --inbox` to list all open
-tabs grouped by tmux session, with tabs needing a response first. The same
-helper focuses a chosen session: it matches the pane's tmux client to
-WezTerm and Sway, uses the client's TTY to find and activate the WezTerm
-pane even in a background terminal tab, selects the named OpenCode tab
-through the TUI's socket, and brings its window forward. Fuzzel's
-notification history can run the same focus action for archived OpenCode
-entries from before notifications were removed, using the archived session
-ID stored in their `opencode.focus.{sessionID}` category.
+tabs grouped by tmux session, with tabs needing a response first, and uses
+the same focus action for the chosen tab.
 
 ## Panels
 
@@ -228,6 +241,6 @@ bun check -p tools/opencode
 
 `python3 tools/opencode_tui_smoke.py` runs a real TUI in an isolated tmux
 session with a fixture model. Run it with `guide`, `variant`, `shell`,
-`split`, `metadata`, `paste`, `queue`, `toast`, `tabs`, `diff`, `rails`, `interrupt`, or `inbox`
+`split`, `metadata`, `paste`, `queue`, `toast`, `tabs`, `diff`, `rails`, `interrupt`, `inbox`, or `notifications`
 to exercise those workflows.
 Update the fixture and verify the host layouts before changing version guards.
