@@ -25,7 +25,11 @@
       "*": "allow",
       "*.env": "ask",
       "*.env.*": "ask",
-      "*.env.example": "allow"
+      "*.env.example": "allow",
+      "*.pem": "ask",
+      "*.key": "ask",
+      "*id_rsa*": "ask",
+      "~/.ssh/**": "ask"
     },
     "bash": {
       "*": "allow",
