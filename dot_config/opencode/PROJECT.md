@@ -123,12 +123,16 @@ plugin depends on the OpenCode 2.7.0 dialog layer. To disable it, add
 ## Permissions
 
 Chezmoi manages the global `opencode.json` alongside `cli.json`.
+Permissions use the native V2 ordered `permissions` array; the last matching
+rule wins, so the specific exceptions follow the broad rules.
 The server allows routine shell commands and asks before removals outside
 `/tmp` (`rm`/`find -delete` whose first target is under `/tmp` are allowed),
 elevation, Git resets, cleans and force pushes, recursive ownership or mode
 changes, and several disk-writing commands. It checks pipeline stages separately, so
-bare `sh`, `bash`, or `zsh`, or those commands with `-s`, ask even after a
-download. Reads of `.env` files and their variants also ask; `.env.example` is allowed by the
+bare `sh`, `bash`, or `zsh`, those commands with `-s` or `-c`, and other deletion or
+inline-code routes (`unlink`, `shred`, `truncate`, `mv -f`, `node -e`, `python -c`,
+`find -exec`) ask even after a download. Reads of `.env` files and their variants,
+key material, and files under `~/.ssh/` also ask; `.env.example` is allowed by the
 last matching rule. The TUI prompts for approval. Allowed commands can continue
 in inactive tabs. Playwright MCP is pinned and disabled by default.
 
