@@ -1,0 +1,11 @@
+# ----- Sway Environment -----
+
+# Sourced with allexport by Fedora's /usr/bin/start-sway before Sway starts,
+# so every assignment becomes part of the Sway session environment.
+
+# Haswell's hasvk Vulkan driver is incomplete upstream. GTK4 otherwise probes
+# Vulkan on every window setup and defaults to the Vulkan renderer. Keep GTK4
+# apps on the GL renderer without touching Vulkan; games, mpv, and PRIME
+# offload do not read these GTK-only variables.
+GDK_DISABLE=vulkan
+GSK_RENDERER=gl

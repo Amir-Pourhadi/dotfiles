@@ -25,6 +25,9 @@ This document describes the user's actual machine, configuration environment, re
 - **Dedicated GPU:** NVIDIA GeForce GTX 950M.
 - **NVIDIA Driver:** 580xx series.
 - **Display:** eDP-1, 1920×1080 at approximately 60 Hz.
+- **GTK4 renderer:** GL via `~/.config/sway/environment`
+  (`GDK_DISABLE=vulkan`, `GSK_RENDERER=gl`) because Haswell's hasvk Vulkan
+  driver is incomplete upstream.
 
 ### Desktop Environment
 

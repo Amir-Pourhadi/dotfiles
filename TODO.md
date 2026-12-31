@@ -89,3 +89,11 @@ Project roadmap for building and maintaining the dotfiles repository.
 - [x] Share Catppuccin SVGs across Media pickers and desktop notifications.
 - [x] Add the Media icon, help rows, and CSS color to the Waybar mode helper.
 - [x] Document the mode in Sway and Waybar project documentation.
+
+## 8. GTK4 renderer on Haswell
+
+- [x] Disable GTK's Vulkan probe and pin the GL renderer for the whole session
+  via `~/.config/sway/environment`, removing the per-command
+  `GSK_RENDERER=gl` workaround from the screenshot helper.
+- [x] Document the session environment and update Sway, Satty, and shared
+  project documentation.

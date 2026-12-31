@@ -11,6 +11,7 @@ sway/
 ├── AGENTS.md
 ├── PROJECT.md
 ├── config
+├── environment
 └── config.d/
     ├── 00-vars.conf
     ├── 01-catppuccin-vars.conf
@@ -165,6 +166,14 @@ restores the most recent parked window as a floating window on the current
 workspace; repeated presses cycle through them.
 
 ## Startup and Desktop Integration
+
+`environment` (deployed to `~/.config/sway/environment`) sets
+`GDK_DISABLE=vulkan` and `GSK_RENDERER=gl`. Fedora's `/usr/bin/start-sway`
+sources it before starting Sway, so GTK4 apps default to the GL renderer and
+skip GTK's Vulkan probe entirely; the Haswell hasvk driver is incomplete
+upstream and otherwise logs warnings on every GTK4 window. These variables are
+read only by GTK, so Wayland, PRIME/NVIDIA offload, and other Vulkan apps are
+unaffected. Systemd user units do not inherit this file.
 
 `30-systemd-env.conf` runs the session helper supplied by Fedora's `sway-systemd`
 package. The hook imports the Wayland and Sway environment into systemd and
