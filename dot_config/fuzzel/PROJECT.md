@@ -47,6 +47,7 @@ All launcher entry points are located in `scripts/`.
 | `games`   | Game launcher. Lists games and Steam from the same catalog as `apps`.                           |
 | `notif`   | Browse and manage archived Dunst notifications.                                                 |
 | `opencode` | List all open OpenCode tabs grouped by tmux session, then focus the selected tab.                  |
+| `shots`   | Browse screenshots in `~/Pictures/Shots`; annotate, delete, or copy the full path.                 |
 | `windows` | Search open Sway windows and focus the selected window.                                         |
 
 `apps` and `games` share one catalog implementation. `apps --games` is the mode
@@ -114,6 +115,7 @@ Commands used by the launcher scripts:
 | `jq`           | JSON processing                                     |
 | `swaymsg`      | Window switching                                    |
 | `notify-send`  | User feedback                                       |
+| `satty`        | Annotating screenshots from `shots`, via the screenshot helper |
 | `xdg-open`     | Opening URLs and files                              |
 | `wezterm`      | Terminal integration                                |
 | `setsid`       | Detached application launching                      |
@@ -164,7 +166,16 @@ The archive is limited to 2,000 records. Volume and brightness OSD notifications
 
 The notification database helper is managed separately from the Fuzzel configuration.
 
-## 7. Development Notes
+## 7. Screenshot History
+
+The `shots` entry lists the PNG files in `~/Pictures/Shots` newest first, with
+each file shown as its own thumbnail icon. Enter annotates the shot in Satty
+through `~/.local/bin/screenshot`, Ctrl+C copies the full path including the
+filename, Ctrl+Enter deletes the selected shot after confirmation, and
+Alt+Enter deletes all shots after confirmation. The list reads the folder
+directly, so copied or discarded captures never appear here.
+
+## 8. Development Notes
 
 - Launcher scripts are independently executable.
 - Bash is the entry point for launcher interactions.
@@ -175,7 +186,7 @@ The notification database helper is managed separately from the Fuzzel configura
 
 Preserve existing behavior unless a change is intentional.
 
-## 8. Documentation
+## 9. Documentation
 
 - Root `AGENTS.md`: Repository-wide instructions.
 - Root `PROJECT.md`: Shared system and repository context.

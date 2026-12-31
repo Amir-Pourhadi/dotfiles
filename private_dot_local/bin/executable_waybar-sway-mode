@@ -21,6 +21,7 @@ ICONS = {
     "Utils": "",
     "Run": "",
     "Media": "",
+    "Shot": "",
 }
 UNKNOWN_ICON = "󰋗"
 
@@ -35,6 +36,7 @@ ICON_MARKUP = {
     "": "\u2009\u200a",
     "": "\u2009",
     "󰋗": "\u2009\u200a\u200a󰋗",
+    "": "\u2009",
 }
 
 # Keep in sync with dot_config/sway/config.d/70-modes.conf and PROJECT.md.
@@ -93,6 +95,7 @@ HELP = {
         ("e", "Emoji Picker"),
         ("n", "Notifications"),
         ("o", "OpenCode"),
+        ("s", "Screenshots"),
     ],
     "Media": [
         ("␣", "Play / Pause"),
@@ -108,6 +111,17 @@ HELP = {
         ("s", "Toggle Shuffle"),
         ("c", "Copy Track Link"),
         ("m", "Mute / Unmute App"),
+    ],
+    "Shot": [
+        ("a", "Save Area"),
+        ("A", "Annotate Area"),
+        ("^a", "Copy Area"),
+        ("f", "Save Screen"),
+        ("F", "Annotate Screen"),
+        ("^f", "Copy Screen"),
+        ("w", "Save Window"),
+        ("W", "Annotate Window"),
+        ("^w", "Copy Window"),
     ],
 }
 

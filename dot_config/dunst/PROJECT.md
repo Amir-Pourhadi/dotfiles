@@ -43,7 +43,9 @@ The main configuration defines:
   path from the [shared Catppuccin collection](../../PROJECT.md#desktop-notification-icons)
   (or a circular Media cover). Sway's volume helper supplies separate up and down
   icons. Dunst's volume rules provide the default speaker icon for iconless
-  volume notifications and the muted speaker for `Volume: muted`.
+  volume notifications and the muted speaker for `Volume: muted`. The
+  `screenshot` app name is marked `history_ignore` so save/copy popups stay
+  out of notification history, and the archive helper excludes them too.
 - Notification history settings.
 - Fuzzel as the Dmenu interface.
 - Mouse actions for notification interaction.
@@ -79,7 +81,8 @@ Implementation details:
 - Creates the database directory and table when needed.
 - Uses a 10-second SQLite connection timeout.
 - Retains up to 2,000 notifications.
-- Excludes volume and brightness OSD notifications, and OpenCode popups.
+- Excludes volume and brightness OSD notifications, and OpenCode and
+  screenshot popups.
 - Inserts notifications and prunes old records in one transaction.
 
 The database is runtime data and must not be managed as a dotfiles configuration file.

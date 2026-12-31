@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ----- Screenshots -----
+# Interactive fuzzel flow: exit statuses are checked by hand, so no set -e.
+set -u
+
+shots_dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Shots"
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+screenshot_helper="$HOME/.local/bin/screenshot"
+prompt="󰹑   "
+files=()
+
+list_shots() {
+  files=()
+  [[ -d "$shots_dir" ]] || return 0
+  mapfile -t files < <(find "$shots_dir" -maxdepth 1 -type f -iname '*.png' \
+    -printf '%T@\t%p\n' 2>/dev/null | sort -t $'\t' -k1,1nr | cut -f2-)
+}
+
+while true; do
+  list_shots
+  if (( ${#files[@]} == 0 )); then
+    notify-send --app-name=screenshot --icon="$icon_dir/screenshot.svg" \
+      "No screenshots" "Nothing in $shots_dir yet." || true
+    exit 0
+  fi
+  status=0
+  sel=$(for f in "${files[@]}"; do
+    printf '%s\0icon\x1f%s\n' "${f##*/}" "$f"
+    done |
+    fuzzel --dmenu --index --width 90 --prompt "$prompt" \
+      --mesg "Enter annotate  ·  Ctrl+C copy path  ·  Ctrl+Enter delete  ·  Alt+Enter delete all") || status=$?
+  case $status in
+    0 | 10 | 11 | 12) ;;
+    *) exit 0 ;;
+  esac
+  [[ "$sel" =~ ^[0-9]+$ ]] || exit 0
+  file="${files[$sel]:-}"
+  [[ -n "$file" ]] || exit 0
+  case $status in
+    0)
+      "$screenshot_helper" annotate "$file"
+      exit 0
+      ;;
+    10)
+      if [[ "$(printf 'No\nYes\n' | fuzzel --dmenu --lines 2 --prompt 'Delete shot? ')" == "Yes" ]]; then
+        rm -f -- "$file"
+      fi
+      ;;
+    11)
+      if [[ "$(printf 'No\nYes\n' | fuzzel --dmenu --lines 2 --prompt 'Delete all shots? ')" == "Yes" ]]; then
+        find "$shots_dir" -maxdepth 1 -type f -iname '*.png' -delete 2>/dev/null
+        exit 0
+      fi
+      ;;
+    12)
+      printf '%s' "$file" | wl-copy
+      exit 0
+      ;;
+  esac
+done

@@ -1,0 +1,21 @@
+[general]
+# Exit after copy/save/save-as so Enter or Ctrl+Shift+S finishes the flow.
+early-exit = ["all"]
+# The screenshot script owns notifications; Satty's own would pollute history.
+disable-notifications = true
+copy-command = "wl-copy"
+initial-tool = "arrow"
+output-filename = "~/Pictures/Shots/%Y-%m-%d_%H-%M-%S.png"
+# Enter copies the edited image and saves it to the output file.
+save-after-copy = true
+actions-on-enter = ["save-to-clipboard"]
+actions-on-escape = ["exit"]
+
+[keybinds]
+# Ctrl+S saves anywhere with a custom name; Ctrl+Shift+S saves in place.
+"<Control>s" = "save-to-file-as"
+"<Shift><Control>s" = "save-to-file"
+
+[font]
+family = "Inter"
+style = "Regular"

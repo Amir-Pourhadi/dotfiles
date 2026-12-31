@@ -97,6 +97,9 @@ def check_modes():
                 # Shift+letter is shown as the uppercase letter in the popup.
                 if key.startswith("Shift+") and len(key) == 7 and key[6].isalpha():
                     key = key[6].upper()
+                # Ctrl+letter is shown with a caret, like ^a.
+                if key.startswith("Ctrl+") and len(key) == 6 and key[5].isalpha():
+                    key = "^" + key[5]
                 keys.append("␣" if key == "space" else key)
             result[mode] = keys
         return result

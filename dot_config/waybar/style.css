@@ -83,11 +83,11 @@ window#waybar {
   background-color: transparent;
   border: 0;
   border-radius: 0;
-  transition: color 200ms ease;
 }
 
 #custom-clock {
   /* Keep a 12px gap on both sides of the left-pointing separator. */
+  transition: color 200ms ease;
   padding: 0 8px 0 23px;
   color: #dddddd;
   background-image: url("separator-clock.svg");

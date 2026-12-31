@@ -50,7 +50,7 @@ Main applications and tools include:
 - Blueman
 - cliphist
 - wl-clipboard
-- grim and slurp
+- grim, slurp, grimshot, and Satty for screenshots
 - GTK
 
 The actual installed configuration and dependencies take precedence over this overview.
@@ -222,6 +222,9 @@ chezmoi to `~/.config/icons/`. Desktop scripts, the Media pickers, and Dunst's
 volume rules use these assets directly. The icons use a 24 px canvas and
 explicit fills and strokes so the colors survive theme lookup and scaling.
 Use the shared `copy`, `warning`, and `error` icons for matching events.
+Screenshot notifications use `screenshot.svg` for empty-list notices, the
+shared `copy` and `error` icons for copy and failure events, and the saved
+image itself for saved-shot thumbnails.
 
 ## 6. Formatting Conventions
 

@@ -102,6 +102,7 @@ Custom modes are defined in `70-modes.conf`, including:
 - Utils
 - Run
 - Media
+- Shot
 
 The Run mode integrates with Fuzzel and its scripts, including the game launcher
 on `g`.
@@ -164,6 +165,37 @@ second binding for Terminal beside `t`.
 Window mode's `p` parks the focused window in Sway's scratchpad. `$mod+minus`
 restores the most recent parked window as a floating window on the current
 workspace; repeated presses cycle through them.
+
+### Screenshots
+
+The Keychron screenshot key sends `$print` (`$mod+Shift+4`), defined in
+`00-vars.conf`. All screenshot flows run through `~/.local/bin/screenshot`
+(source: `private_dot_local/bin/executable_screenshot`), which captures with
+grimshot (grim + slurp) and opens Satty for annotation.
+
+| Keys | Action |
+| --- | --- |
+| `$print` | Select an area, save it, and notify with an Annotate action |
+| `Ctrl+$print` | Save the focused output and notify |
+| `$mod+s`, then `a` / `f` / `w` | Shot mode: save area / screen / window |
+| `$mod+s`, then `Shift+a` / `Shift+f` / `Shift+w` | Capture and annotate in Satty immediately |
+| `$mod+s`, then `Ctrl+a` / `Ctrl+f` / `Ctrl+w` | Copy area / screen / window to the clipboard |
+
+Saved shots go to `~/Pictures/Shots` with `YYYY-MM-DD_HH-MM-SS.png` names.
+Clicking the notification's Annotate action (or opening the shot later from
+the Fuzzel `shots` entry in Run mode) launches Satty fullscreen on the file:
+Ctrl+S saves anywhere with a custom name, Ctrl+Shift+S overwrites it in place,
+and Enter copies the edited image to the clipboard and saves it. The active
+window is captured through Shot mode (`w`, `Shift+w`, `Ctrl+w`). Screenshot
+notifications use the `screenshot` app name and are excluded from the Dunst
+archive. Area captures
+include the cursor; cancelling the selection exits silently. Area selection
+stays live because `wayfreeze` (grimshot's `--freeze` helper) is not packaged
+on Fedora. GTK4 apps such as Satty use the GL renderer through the session
+environment described in [Startup and Desktop Integration](#startup-and-desktop-integration).
+Only one capture runs at a time: the helper holds a
+runtime lock during slurp/capture, so repeated presses are ignored until the
+active selection finishes or is cancelled.
 
 ## Startup and Desktop Integration
 
@@ -268,6 +300,7 @@ The configuration relies on:
 - pactl
 - brightnessctl
 - grimshot
+- satty
 - notify-send
 - systemd user services
 

@@ -14,11 +14,12 @@
 
 #custom-sway-mode.go, #mode-help.go { color: #a6e3a1; }
 #custom-sway-mode.open, #mode-help.open { color: #f9e2af; }
-#custom-sway-mode.move, #mode-help.move { color: #89dceb; }
+#custom-sway-mode.move, #mode-help.move { color: #eba0ac; }
 #custom-sway-mode.window, #mode-help.window { color: #f5c2e7; }
 #custom-sway-mode.utils, #mode-help.utils { color: #fab387; }
 #custom-sway-mode.run, #mode-help.run { color: #cba6f7; }
 #custom-sway-mode.media, #mode-help.media { color: #94e2d5; }
+#custom-sway-mode.shot, #mode-help.shot { color: #f38ba8; }
 
 /* ----- Shortcut Panel ----- */
 #mode-help-window {

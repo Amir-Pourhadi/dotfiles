@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ----- Screenshot -----
+
+shots_dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Shots"
+icon_dir="${XDG_CONFIG_HOME:-$HOME/.config}/icons"
+app_name="screenshot"
+lock_file="${XDG_RUNTIME_DIR:-/tmp}/screenshot.lock"
+
+# One capture at a time so repeated presses cannot stack slurp selections.
+exec 9>"$lock_file"
+
+usage() {
+  printf 'Usage: %s [save|copy|edit] <area|output|active> | annotate <file>\n' "${0##*/}" >&2
+  exit 2
+}
+
+acquire_capture_lock() {
+  flock -n 9
+}
+
+release_capture_lock() {
+  flock -u 9
+}
+
+new_shot_path() {
+  local stamp file n=1
+  stamp="$(date '+%Y-%m-%d_%H-%M-%S')"
+  file="$shots_dir/$stamp.png"
+  while [[ -e "$file" ]]; do
+    file="$shots_dir/$stamp-$n.png"
+    n=$((n + 1))
+  done
+  printf '%s\n' "$file"
+}
+
+notify_error() {
+  notify-send --app-name="$app_name" --urgency=critical \
+    --icon="$icon_dir/error.svg" \
+    "Screenshot failed" "Could not take a screenshot." || true
+}
+
+target_label() {
+  case "$1" in
+    area) printf 'Area' ;;
+    active) printf 'Window' ;;
+    output | screen) printf 'Screen' ;;
+    window) printf 'Window' ;;
+    anything) printf 'Selection' ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# Cancelling a slurp selection makes grimshot exit non-zero.
+is_selection() {
+  case "$1" in
+    area | window | anything) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+capture_to_file() {
+  local target=$1 file=$2
+  grimshot --cursor save "$target" "$file" >/dev/null 2>&1
+}
+
+run_satty() {
+  satty --filename "$1" --fullscreen --output-filename "$2"
+}
+
+annotate_file() {
+  local file=$1
+  [[ -f "$file" ]] || return 1
+  run_satty "$file" "$file"
+}
+
+save_shot() {
+  local target=$1 file action=""
+  mkdir -p "$shots_dir"
+  acquire_capture_lock || return 0
+  file="$(new_shot_path)"
+  if ! capture_to_file "$target" "$file" || [[ ! -s "$file" ]]; then
+    rm -f -- "$file"
+    release_capture_lock
+    is_selection "$target" || notify_error
+    return 0
+  fi
+  release_capture_lock
+  action="$(notify-send --app-name="$app_name" --icon="$file" \
+    --action=default="Annotate" "Screenshot saved" \
+    "${file##*/}" 2>/dev/null || true)"
+  if [[ "$action" == "default" ]]; then
+    annotate_file "$file" || true
+  fi
+}
+
+copy_shot() {
+  local target=$1
+  acquire_capture_lock || return 0
+  if grimshot --cursor copy "$target" >/dev/null 2>&1; then
+    release_capture_lock
+    notify-send --app-name="$app_name" --icon="$icon_dir/copy.svg" \
+      "Screenshot copied" "$(target_label "$target") copied to clipboard" || true
+  else
+    release_capture_lock
+    is_selection "$target" || notify_error
+  fi
+}
+
+edit_shot() {
+  local target=$1 tmp dest
+  mkdir -p "$shots_dir"
+  acquire_capture_lock || return 0
+  tmp="$(mktemp --suffix=.png)"
+  dest="$(new_shot_path)"
+  if capture_to_file "$target" "$tmp" && [[ -s "$tmp" ]]; then
+    release_capture_lock
+    run_satty "$tmp" "$dest" || true
+  else
+    release_capture_lock
+    rm -f -- "$tmp"
+    is_selection "$target" || notify_error
+    return 0
+  fi
+  rm -f -- "$tmp"
+}
+
+# ----- Main -----
+
+action=${1:-}
+target=${2:-}
+[[ -n "$action" && -n "$target" ]] || usage
+
+case "$action" in
+  save | copy | edit)
+    case "$target" in
+      area | output | active | screen | window | anything) ;;
+      *) usage ;;
+    esac
+    ;;
+  annotate)
+    [[ -f "$target" ]] || usage
+    ;;
+  *) usage ;;
+esac
+
+case "$action" in
+  save) save_shot "$target" ;;
+  copy) copy_shot "$target" ;;
+  edit) edit_shot "$target" ;;
+  annotate) annotate_file "$target" ;;
+esac
